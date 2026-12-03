@@ -14,4 +14,4 @@ URDF 采用厂商发布的关节行程和最大角速度。effort=0 为未提供
 
 网页 `index.html` 通过 HTTP 读取同一份 URDF 和七个 STL。下载包 `pulsa7_description.zip` 含可用 colcon 构建的 ROS 2 描述包和全部网格。
 
-在 socket_tracking 项目根目录运行 `python3 robot_models/dobot_pulsa7/make_station_replay.py robot_web robot_web/replays/dobot_pulsa7`。它读取工位的 TCP 轨迹，按这台六轴机械臂独立求解法兰姿态并生成回放。仿真沿用工位的 120 mm 工具偏移，未校验实机工装和碰撞。旧版 `pulsa7_approx.urdf` 仅用于兼容早期文件链接。
+在 dynamic_plug_insertion 项目根目录运行 `python3 robot_models/dobot_pulsa7/make_station_replay.py robot_web robot_web/replays/dobot_pulsa7`。它读取工位的 TCP 轨迹，按这台六轴机械臂独立求解法兰姿态并生成回放。仿真沿用工位的 120 mm 工具偏移，未校验实机工装和碰撞。旧版 `pulsa7_approx.urdf` 仅用于兼容早期文件链接。

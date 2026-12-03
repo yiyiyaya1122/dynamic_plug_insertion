@@ -4,7 +4,7 @@
 
 在工位页面选择 AUBO-iS7。工位使用 URDF 的关节坐标、轴向、速度上限和法兰末端 wrist3_Link，沿法兰局部 +Z 使用现有仿真工具偏移 120 mm。按标准版规格将 J3 行程限制为 ±162°。其余关节沿用 URDF 的范围。[标准版规格书](https://www.aubo-robotics.cn/ossab/files/02/02/%C2%A9%20AUBO%20Robotics%20ZH%20IS%20Series-7.pdf)
 
-在 socket_tracking 根目录执行以下命令可从工位 TCP 轨迹重新生成该机型的网格和逐帧逆解。运行需要 Python、NumPy 和 SciPy。
+在 dynamic_plug_insertion 根目录执行以下命令可从工位 TCP 轨迹重新生成该机型的网格和逐帧逆解。运行需要 Python、NumPy 和 SciPy。
 
 ```bash
 python3 robot_models/aubo_is7/make_station_replay.py robot_web robot_web/replays/aubo_is7

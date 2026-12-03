@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "robot-workspace-analyzer"
+version = "0.2.0"
+requires-python = ">=3.11"
+dependencies = ["numpy", "scipy", "pyyaml"]
+
+[project.scripts]
+rwa = "rwa.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["rwa", "rwa.examples", "rwa.robots"]
+
+[tool.setuptools.package-data]
+rwa = ["robots/*.yaml", "examples/*.yaml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

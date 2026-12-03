@@ -1,0 +1,13 @@
+format: mjcf
+model: robot_models/flexiv_rizon4/flexiv_rizon4.xml
+base: base
+flange: link7
+tool_xyz_m: [0, 0, 0.12]
+source: robot_models/flexiv_rizon4/README.md
+license: Apache-2.0
+schema_version: 1
+manufacturer: Flexiv
+model_name: Rizon 4
+expected_dof: 7
+model_status: simulation_model
+parameter_sources: {position: simulation_model, velocity: unknown, tool: nominal_workcell}

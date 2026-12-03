@@ -25,7 +25,7 @@ def models():
     yield 'flexiv_rizon4', rizon_pose, rizon_replay.limits, [.3, -.6, .1, 2.4, .4, 3.1, 1.5]
     for name, arm in [
         ('dobot_pulsa7', StationArm(MODELS/'dobot_pulsa7/pulsa7.urdf', 'flange', [-35,-15,135,-50,-45,130])),
-        ('aubo_is7', StationArm(MODELS/'aubo_is7/urdf/aubo_iS7.urdf', 'wrist3_Link', [10,-40,-105,30,-80,70], elbow_degrees=162)),
+        ('aubo_is7(FT)', StationArm(MODELS/'aubo_is7(FT)/urdf/aubo_iS7.urdf', 'wrist3_Link', [10,-40,-105,30,-80,70], elbow_degrees=162)),
     ]:
         yield name, arm.forward, arm.limits, arm.initial
 

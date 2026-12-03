@@ -1,0 +1,14 @@
+format: urdf
+model: robot_models/dobot_pulsa7/pulsa7.urdf
+base: base_link
+flange: flange
+tool_xyz_m: [0, 0, 0.12]
+source: robot_models/dobot_pulsa7/README.md
+license: Vendor CAD subject to original terms
+schema_version: 1
+manufacturer: DOBOT
+model_name: PULSA 7
+expected_dof: 6
+model_status: cad_derived_unverified_calibration
+mesh_root: robot_models/dobot_pulsa7
+parameter_sources: {kinematics: vendor_cad_derived, position: official_datasheet, velocity: official_datasheet, tool: nominal_workcell}

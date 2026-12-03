@@ -1,0 +1,16 @@
+format: urdf
+model: robot_models/aubo_is7(FT)/urdf/aubo_iS7.urdf
+base: base_link
+flange: wrist3_Link
+tool_xyz_m: [0, 0, 0.12]
+source: robot_models/aubo_is7(FT)/README.md
+license: BSD (upstream package.xml)
+position_overrides:
+  foreArm_joint: [-2.827433388230814, 2.827433388230814]
+schema_version: 1
+manufacturer: AUBO
+model_name: iS7(FT)
+expected_dof: 6
+model_status: unverified_ft_variant
+mesh_root: robot_models/aubo_is7(FT)
+parameter_sources: {kinematics: official_generic_is7_urdf, position: generic_is7_urdf_with_workcell_override, velocity: official_generic_is7_urdf, tool: nominal_workcell}

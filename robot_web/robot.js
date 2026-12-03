@@ -30,9 +30,9 @@ const loc=name=>gl.getUniformLocation(program,name);
 const matrix=(x,y,z,sx,sy,sz,a=0)=>[
  [sx,0,0,x],[0,sy*Math.cos(a),-sz*Math.sin(a),y],
  [0,sy*Math.sin(a),sz*Math.cos(a),z],[0,0,0,1]];
-function paint(m,rgb,first,count){
+function paint(m,rgb,first,count,primitive=gl.TRIANGLES){
   gl.uniformMatrix4fv(loc('model'),false,new Float32Array(m[0].flatMap((_,i)=>m.map(row=>row[i]))));
-  gl.uniform3fv(loc('color'),rgb);gl.drawArrays(gl.TRIANGLES,first,count);
+  gl.uniform3fv(loc('color'),rgb);gl.drawArrays(primitive,first,count);
 }
 function box(m,color){paint(m,color,0,36);}
 function unitCube(){
@@ -198,7 +198,7 @@ for(const [id,type] of Object.entries(connectors)){
  el('socketType').add(new Option(type.socket,id));
 }
 el('plugType').value=el('socketType').value=currentSocket;
-function drawPanel(frame,angle,visible,selected){
+function drawPanel(frame,angle,visible,selected,socket=currentSocket){
  const L=setup.length,hinge=panelMount(frame,angle);
  const dark=[.055,.068,.071],ivory=[.91,.89,.83],metal=[.42,.51,.55];
  const piece=(offset,size,color,tilt=0)=>mountedBox(hinge,offset,size,tilt,color);
@@ -211,7 +211,7 @@ function drawPanel(frame,angle,visible,selected){
  for(const side of [-.096,.096])piece([.018,side,-.064],[.014,.016,.119],metal);
  piece([.025,0,-L],[.037,.283,.097],visible?[.69,.75,.73]:[.48,.53,.53]);
  for(const [id,type] of Object.entries(connectors)){
-   if(selected && id===currentSocket)
+    if(selected && id===socket)
      piece([.005,type.offset,-L],[.009,.087,.085],[.06,.90,.70]);
    piece([.005,type.offset,-L],[.010,.081,.078],ivory);
  }
@@ -225,9 +225,9 @@ function drawPanel(frame,angle,visible,selected){
  bind(cube);
  for(const v of [-.024,.024])piece([-.003,.090,v-L],[.003,.008,.003],metal);
 }
-function drawLoop(row,tool){
+function drawLoop(row,tool,taskPoint){
  const top=row.washer_top_z,deck=top-.885;
- const phase=transportAt(simulationTime()).metres-.10;
+ const phase=taskPoint?taskPoint[1]:transportAt(simulationTime()).metres-.10;
  const sections=200,step=perimeter/sections;
  const rail=setup.face_x+.095-LINE.left,railZ=setup.height+.22;
  for(let i=0;i<sections;i++){
@@ -250,18 +250,18 @@ function drawLoop(row,tool){
    const panelTravel=phase;
    const panel=pathAt(LINE.half+panelTravel+i*perimeter/LINE.count);
    const t=overview?lineTime:row.t;
-   const angle=Math.asin(amplitude*.001/setup.length)*Math.sin(2*Math.PI*setup.frequency*t+i*.53);
-   drawPanel(panel,angle,overview || i!==0 || row.visible,i===0);
-   const held=!overview && i===0;
+    const angle=taskPoint?0:Math.asin(amplitude*.001/setup.length)*Math.sin(2*Math.PI*setup.frequency*t+i*.53);
+    drawPanel(panel,angle,taskPoint || overview || i!==0 || row.visible,i===0,taskPoint?'cn3':currentSocket);
+    const held=!taskPoint && !overview && i===0;
    const exit=drawWasher(f,top,held,i);
    if(held){bind(cylinder);hangingCord(exit,toolPoint(tool,[0,-.013,.079]));bind(cube);}
  }
 }
 
-function productionLine(socketX,row){
+function productionLine(socketX,row,taskPoint){
  const cx=socketX+.33, deck=row.washer_top_z-.885;
  const steel=[.38,.46,.49],back=[.28,.34,.37];
- drawLoop(row,row.links[7]);
+  drawLoop(row,row.links?.[7],taskPoint);
  const railX=socketX+.095,railZ=setup.height+.22;
  // Floor bays, anti-slip edging, signal tower and overhead task lights.
  box(matrix(3.15,0,deck-.26,8.35,13.55,.023),[.095,.15,.19]);
@@ -274,16 +274,56 @@ function productionLine(socketX,row){
 
 
 }
+let analysis;
+const analysisBar=document.createElement('div');
+analysisBar.className='toolbar';
+analysisBar.hidden=true;
+analysisBar.innerHTML=`<label><input type="checkbox" checked style="min-width:0"> 工作空间体素</label>
+<label>任务姿态 <select aria-label="任务姿态"><option value="">原有回放</option></select></label>
+<output aria-live="polite"></output><small>蓝：已采样体素 · 绿：找到逆解 · 橙：本次未找到逆解。仅逐点筛查，不代表可连续插入。</small>`;
+canvas.before(analysisBar);
+const cloudToggle=analysisBar.querySelector('input'), poseSelect=analysisBar.querySelector('select');
+const poseStatus=analysisBar.querySelector('output');
+const replayControls=['layout','mode','play','seek','speed','axis','amplitude','lineSpeed','transport','plugType','socketType'];
+cloudToggle.onchange=()=>draw();
+poseSelect.onchange=()=>{
+ const active=poseSelect.value!=='';
+ if(active){start=null;el('play').textContent='播放';}
+ for(const id of replayControls)el(id).disabled=active;
+ el('stationStats').hidden=active || overview;
+ draw();
+};
+function drawAnalysis(selected){
+ if(!analysis)return;
+ if(cloudToggle.checked){
+    gl.depthMask(false);
+    bind(analysis.cloud);
+    paint(matrix(0,0,0,1,1,1),[.31,.58,.83],0,analysis.points_m.length,gl.POINTS);
+    gl.depthMask(true);
+ }
+ bind(cube);
+ for(const pose of analysis.poses){
+    const size=pose===selected?.022:.012;
+    box(matrix(...pose.point_m,size,size,size),pose.links?[.18,1,.51]:[1,.48,.16]);
+ }
+ poseStatus.textContent=selected
+   ? `Y ${(selected.point_m[1]*1000).toFixed(0)} mm · ${selected.links
+       ? `找到逆解 · ${ (selected.position_error_m*1000).toFixed(2) } mm / ${ (selected.orientation_error_rad*180/Math.PI).toFixed(2) }°`
+       : '本次未找到逆解 · 不显示机械臂姿态'}`
+   : `${analysis.poses_found}/${analysis.pose_count} 个任务点找到逆解 · 显示 ${analysis.points_m.length.toLocaleString()} / ${analysis.occupied_voxels.toLocaleString()} 个体素`;
+}
 function draw(){
  if(!records)return;
- const rows=records[el('mode').value],r=rows[idx],w=canvas.clientWidth,h=canvas.clientHeight;
+ const rows=records[el('mode').value],selected=poseSelect.value===''?null:analysis.poses[Number(poseSelect.value)];
+ const r=selected?{...rows[idx],links:selected.links}:rows[idx],w=canvas.clientWidth,h=canvas.clientHeight;
+ const wide=overview && !selected;
  const d=Math.min(devicePixelRatio,2);
  if(canvas.width!==Math.round(w*d)||canvas.height!==Math.round(h*d)){canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);}
  gl.viewport(0,0,canvas.width,canvas.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
- gl.uniform4f(loc('camera'),yaw,pitch,zoom*(overview?.115:.73),h/w);
- gl.uniform3fv(loc('focus'),overview?[3.1,0,-.14]:[.53,0,.10]);
+ gl.uniform4f(loc('camera'),yaw,pitch,zoom*(wide?.115:.73),h/w);
+ gl.uniform3fv(loc('focus'),wide?[3.1,0,-.14]:[.53,0,.10]);
  bind(robot);for(const [link,first,count,cover] of parts)
-   paint(r.links[link],Array.isArray(cover)?cover:(cover?[.94,.96,.98]:[.46,.50,.55]),first,count);
+    if(r.links)paint(r.links[link],Array.isArray(cover)?cover:(cover?[.94,.96,.98]:[.46,.50,.55]),first,count);
  bind(cube);box(matrix(0,0,-.024,.46,.48,.048),[.21,.29,.33]);
  const floorZ=r.washer_top_z-.885-.25;
  box(matrix(0,0,(floorZ-.048)/2,.32,.35,-.048-floorZ),[.32,.40,.43]);
@@ -297,24 +337,35 @@ function draw(){
  if(document.activeElement!==el('lineSpeed'))el('lineSpeed').value=transport.rate;
  el('transportState').textContent='输送 '+actualRate.toFixed(2)+' m/min · '+(transport.metres).toFixed(2)+' m';
  const [x,y,z]=toolPoint(hinge,[0,connectors[currentSocket].offset,-L]);
- productionLine(setup.face_x,r);
- const tool=r.links[7];
+  productionLine(setup.face_x,r,selected?.point_m);
+  const tool=r.links?.[7];
  // RGI-inspired fixed grasp geometry fitted to this replay's 120 mm tool length.
- bind(cylinder);
+  if(tool){
+  bind(cylinder);
  tube(toolPoint(tool,[0,0,0]),toolPoint(tool,[0,0,.035]),.030,[.29,.31,.34]);
  bind(cube);
  toolBox(tool,[0,0,.048],[.048,.042,.032],0,[.35,.38,.40]);
  for(const side of [-1,1])toolBox(tool,[side*.016,0,.076],[.008,.021,.037],0,[.66,.47,.29]);
- const plug=el('plugType').value;
- if(!overview){
+  const plug=selected?'cn3':el('plugType').value;
+  if(!wide){
    toolBox(tool,[0,0,.087],[.030,.034,.039],0,[.92,.76,.24]);
    if(plug==='eu2')bind(cylinder);
    for(const [u,v,twist] of connectors[plug].pins){
      if(plug==='eu2')tube(toolPoint(tool,[u,v,.106]),toolPoint(tool,[u,v,.120]),.0024,[.94,.76,.44]);
      else toolBox(tool,[u,v,.113],[.002,.007,.014],twist,[.94,.76,.44]);
    }
-   bind(cube);
- }
+    bind(cube);
+  }
+  }
+  drawAnalysis(selected);
+  if(selected){
+    el('pairing').textContent='名义国标三孔 · 固定姿态';
+    el('offset').textContent='无摆动';
+    el('transportState').textContent='任务点静态预览';
+    el('time').textContent='非时间轨迹';
+    return;
+  }
+  const plug=el('plugType').value;
  el('pairing').textContent=plug===currentSocket?'插头与孔型对应':'插头与孔型不同 · 仅跟随';
  el('offset').textContent='摆动位移 '+(L*Math.sin(angle)*1000).toFixed(1)+' mm';
  el('separation').textContent='孔心高于机顶 '+((z-r.washer_top_z)*1000).toFixed(0)+' mm';
@@ -388,12 +439,29 @@ el('plugType').onchange=draw;el('socketType').onchange=setSway;el('axis').onchan
  void main(){vec3 v=(model*vec4(pos,1.)).xyz-focus;
  float a=camera.x,b=camera.y;float depth=v.x*cos(a)+v.y*sin(a);float side=v.y*cos(a)-v.x*sin(a);
  float up=v.z*cos(b)-depth*sin(b);float near=depth*cos(b)+v.z*sin(b);
- gl_Position=vec4(side*camera.z*1.40*camera.w,up*camera.z*1.40,-near*.065,1.);
+  gl_Position=vec4(side*camera.z*1.40*camera.w,up*camera.z*1.40,-near*.065,1.);
+  gl_PointSize=2.;
  light=.55+.45*max(0.,dot(normalize(mat3(model)*normal),normalize(vec3(.4,-.6,1.))));}`);
  shader(gl.FRAGMENT_SHADER,'precision mediump float;uniform vec3 color;varying float light;void main(){gl_FragColor=vec4(color*light,1.);}');
  gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
  gl.useProgram(program);gl.enable(gl.DEPTH_TEST);gl.clearColor(.060,.105,.15,1);
  const [data,mesh]=await Promise.all([fetch(replayDir+'replay.json',{cache:'no-store'}).then(r=>r.json()),fetch(replayDir+'mesh.bin').then(r=>r.arrayBuffer())]);
  robot=bindGeometry(new Float32Array(mesh));cube=bindGeometry(unitCube());cylinder=bindGeometry(unitCylinder());parts=data.parts;setup=data;records=baseline=data.frames;
- el('seek').max=records.p.length-1;el('play').disabled=false;await setSway();requestAnimationFrame(tick);
+  el('seek').max=records.p.length-1;el('play').disabled=false;await setSway();requestAnimationFrame(tick);
+  try{
+    const response=await fetch(`analysis/${armSelect.value}.json`,{cache:'no-store'});
+    if(response.status===404)return;
+    if(!response.ok)throw Error('工作空间请求失败');
+    const result=await response.json();
+    if(result.schema!==1 || result.robot!==armSelect.value)throw Error('工作空间与机械臂不匹配');
+    const vertices=new Float32Array(result.points_m.length*6);
+    result.points_m.forEach((p,i)=>vertices.set([...p,0,0,1],i*6));
+    analysis={...result,cloud:bindGeometry(vertices)};
+    result.poses.forEach((p,i)=>poseSelect.add(new Option(
+      `${i+1} · Y ${(p.point_m[1]*1000).toFixed(0)} mm · ${p.links?'有解':'未找到解'}`,i)));
+    analysisBar.hidden=false;
+    if(result.poses.length && new URL(location.href).searchParams.get('analysis')==='1'){
+      poseSelect.value='0';poseSelect.onchange();
+    }else draw();
+  }catch(error){el('loading').textContent=error.message;}
 })().catch(e=>{el('state').textContent=e.message;});

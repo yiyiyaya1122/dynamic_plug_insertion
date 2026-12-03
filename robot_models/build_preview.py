@@ -11,7 +11,7 @@ MODELS = Path(__file__).resolve().parent
 REGISTRY = [
     ('flexiv_rizon4', 'Flexiv Rizon4', 'flexiv_rizon4.xml', ''),
     ('dobot_pulsa7', 'DOBOT PULSA 7', 'pulsa7.urdf', 'replays/dobot_pulsa7/'),
-    ('aubo_is7', 'AUBO-iS7', 'urdf/aubo_iS7.urdf', 'replays/aubo_is7/'),
+    ('aubo_is7(FT)', 'AUBO-iS7(FT)', 'urdf/aubo_iS7.urdf', 'replays/aubo_is7(FT)/'),
 ]
 
 
@@ -43,7 +43,7 @@ def frames(model, file):
             origin = joint.find('origin')
             moving = joint.get('type')=='revolute'
             limits = [float(joint.find('limit').get(k)) for k in ('lower','upper')] if moving else []
-            if model=='aubo_is7' and joint.get('name')=='foreArm_joint':
+            if model=='aubo_is7(FT)' and joint.get('name')=='foreArm_joint':
                 limits = np.radians([-162,162]).tolist()
             result.append(frame(numbers(origin,'xyz','0 0 0'),Rotation.from_euler('xyz',numbers(origin,'rpy','0 0 0')),
                                 joint.get('name'),numbers(joint.find('axis'),'xyz','0 0 1') if moving else [],limits))

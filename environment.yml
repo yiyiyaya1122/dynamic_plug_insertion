@@ -1,0 +1,17 @@
+name: dynamic_plug_insertion
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.11
+  - numpy=2.2
+  - scipy=1.13
+  - pyyaml=6.0
+  - matplotlib-base=3.8
+  - pinocchio=4.1
+  - coal=3.0
+  - pytest
+  - setuptools
+  - pip
+  - pip:
+      - viser==0.2.23

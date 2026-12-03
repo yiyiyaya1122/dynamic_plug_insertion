@@ -3,3 +3,4 @@ __pycache__/
 *.tmp
 .socket-select.*/
 results/
+robot_web/analysis/*.json

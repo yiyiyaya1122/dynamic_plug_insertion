@@ -4,7 +4,7 @@
 
 - `flexiv_rizon4/` 收录 Rizon4 的 MJCF、网格和上游许可。
 - `dobot_pulsa7/` 收录由原厂 STEP 导出的六轴 URDF、网格、转换工具和关节预览。
-- `aubo_is7/` 收录遨博标准版 iS7 的官方 URDF、DAE 外观网格、STL 碰撞网格和工位回放工具。
+- `aubo_is7(FT)/` 收录遨博 iS7(FT) 的官方 URDF、DAE 外观网格、STL 碰撞网格和工位回放工具。
 
 新增机型时提供本机型的运动学和网格，用其逆解生成工位回放，在工位机械臂选择器中注册回放目录。
 

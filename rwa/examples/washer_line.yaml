@@ -1,0 +1,8 @@
+name: washer_line_follow_pose_screening
+# Nominal follow TCP points derived from workcells/washer_line/station.json.
+points_m:
+  - [0.595, -0.100, 0.480]
+  - [0.595, -0.075, 0.480]
+  - [0.595, -0.050, 0.480]
+  - [0.595, -0.025, 0.480]
+quaternion_xyzw: [0.5, 0.5, 0.5, 0.5]

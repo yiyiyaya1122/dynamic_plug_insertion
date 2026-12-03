@@ -1,0 +1,11 @@
+tool:
+  id: washer_line_nominal_tcp
+  flange_to_tcp:
+    xyz_m: [0.0, 0.0, 0.12]
+    quaternion_xyzw: [0.0, 0.0, 0.0, 1.0]
+  mass_kg: null
+  center_of_mass_m: null
+  inertia_kg_m2: null
+  collision_model: null
+# No calibrated base placements or flange adapters are assumed.
+robots: {}

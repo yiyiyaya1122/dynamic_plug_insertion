@@ -1,5 +1,12 @@
 'use strict';
 const el=id=>document.getElementById(id);
+const armSelect=el('arm');
+const armParam=new URL(location.href).searchParams.get('arm');
+if([...armSelect.options].some(o=>o.value===armParam))armSelect.value=armParam;
+const replayDir=armSelect.selectedOptions[0].dataset.replay;
+armSelect.onchange=()=>{
+ const url=new URL(location.href);url.searchParams.set('arm',armSelect.value);location.assign(url);
+};
 const canvas=el('scene'), gl=canvas.getContext('webgl',{antialias:true});
 const program=gl && gl.createProgram();
 function shader(type,source){
@@ -276,7 +283,7 @@ function draw(){
  gl.uniform4f(loc('camera'),yaw,pitch,zoom*(overview?.115:.73),h/w);
  gl.uniform3fv(loc('focus'),overview?[3.1,0,-.14]:[.53,0,.10]);
  bind(robot);for(const [link,first,count,cover] of parts)
-   paint(r.links[link],cover?[.94,.96,.98]:[.46,.50,.55],first,count);
+   paint(r.links[link],Array.isArray(cover)?cover:(cover?[.94,.96,.98]:[.46,.50,.55]),first,count);
  bind(cube);box(matrix(0,0,-.024,.46,.48,.048),[.21,.29,.33]);
  const floorZ=r.washer_top_z-.885-.25;
  box(matrix(0,0,(floorZ-.048)/2,.32,.35,-.048-floorZ),[.32,.40,.43]);
@@ -364,7 +371,7 @@ async function setSway(){
    if(name){
      if(!lateralProfiles.has(name)){
        el('loading').textContent='加载轨迹…';
-       const response=await fetch(name+'.json');
+       const response=await fetch(replayDir+name+'.json');
        if(!response.ok)throw Error('无法加载目标孔组轨迹');
        lateralProfiles.set(name,(await response.json()).frames);
      }
@@ -386,7 +393,7 @@ el('plugType').onchange=draw;el('socketType').onchange=setSway;el('axis').onchan
  shader(gl.FRAGMENT_SHADER,'precision mediump float;uniform vec3 color;varying float light;void main(){gl_FragColor=vec4(color*light,1.);}');
  gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
  gl.useProgram(program);gl.enable(gl.DEPTH_TEST);gl.clearColor(.060,.105,.15,1);
- const [data,mesh]=await Promise.all([fetch('replay.json',{cache:'no-store'}).then(r=>r.json()),fetch('mesh.bin').then(r=>r.arrayBuffer())]);
+ const [data,mesh]=await Promise.all([fetch(replayDir+'replay.json',{cache:'no-store'}).then(r=>r.json()),fetch(replayDir+'mesh.bin').then(r=>r.arrayBuffer())]);
  robot=bindGeometry(new Float32Array(mesh));cube=bindGeometry(unitCube());cylinder=bindGeometry(unitCylinder());parts=data.parts;setup=data;records=baseline=data.frames;
  el('seek').max=records.p.length-1;el('play').disabled=false;await setSway();requestAnimationFrame(tick);
 })().catch(e=>{el('state').textContent=e.message;});

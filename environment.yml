@@ -14,4 +14,4 @@ dependencies:
   - setuptools
   - pip
   - pip:
-      - viser==0.2.23
+      - mujoco==3.3.6

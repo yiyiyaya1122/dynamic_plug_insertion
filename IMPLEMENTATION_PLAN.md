@@ -1,5 +1,7 @@
 # Robot Workspace Analyzer implementation plan
 
+The thirteen-tool roadmap and the two manipulation tasks are tracked in `docs/TOOLKIT.md`. The phases below remain the workspace analyzer plan.
+
 ## Phase 2 baseline and delivery gates
 
 | Baseline | Status | Increment |

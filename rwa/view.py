@@ -1,26 +1,6 @@
-"""Basic local point-cloud viewer and headless workspace slices."""
-
-from threading import Event
+"""Headless workspace slices. The station page displays the interactive cloud."""
 
 import numpy as np
-
-
-def serve(data, metadata, port: int) -> None:
-    import viser
-
-    server = viser.ViserServer(host="127.0.0.1", port=port, label=metadata["robot"])
-    try:
-        server.scene.add_point_cloud(
-            "/workspace",
-            data["points_m"].astype(np.float32),
-            colors=(0.16, 0.62, 0.85),
-            point_size=0.006,
-        )
-        Event().wait()
-    except KeyboardInterrupt:
-        pass
-    finally:
-        server.stop()
 
 
 def slice_png(data, metadata, axis: str, at: float, output) -> None:

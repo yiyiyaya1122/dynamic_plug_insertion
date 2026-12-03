@@ -12,6 +12,7 @@ def main(default_output=None):
     parser.add_argument('--output', type=Path, default=default_output)
     parser.add_argument('--seed', type=int, default=7)
     args = parser.parse_args()
+    print("backend: kinematic  execution: historical_baseline  scene: lateral_tracking")
     summary = {}
     save_report = args.output is None
     if save_report:

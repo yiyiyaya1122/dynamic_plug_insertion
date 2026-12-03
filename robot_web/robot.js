@@ -198,8 +198,8 @@ for(const [id,type] of Object.entries(connectors)){
  el('socketType').add(new Option(type.socket,id));
 }
 el('plugType').value=el('socketType').value=currentSocket;
-function drawPanel(frame,angle,visible,selected,socket=currentSocket){
- const L=setup.length,hinge=panelMount(frame,angle);
+function drawPanel(frame,angle,visible,selected,socket=currentSocket,hingeOverride=null){
+ const L=setup.length,hinge=hingeOverride||panelMount(frame,angle);
  const dark=[.055,.068,.071],ivory=[.91,.89,.83],metal=[.42,.51,.55];
  const piece=(offset,size,color,tilt=0)=>mountedBox(hinge,offset,size,tilt,color);
  const at=(x,y,z)=>toolPoint(hinge,[x,y,z]);
@@ -250,8 +250,10 @@ function drawLoop(row,tool,taskPoint){
    const panelTravel=phase;
    const panel=pathAt(LINE.half+panelTravel+i*perimeter/LINE.count);
    const t=overview?lineTime:row.t;
-    const angle=taskPoint?0:Math.asin(amplitude*.001/setup.length)*Math.sin(2*Math.PI*setup.frequency*t+i*.53);
-    drawPanel(panel,angle,taskPoint || overview || i!==0 || row.visible,i===0,taskPoint?'cn3':currentSocket);
+    const mujocoHole=row.backend==='mujoco' && i===0 && row.hole;
+    const angle=mujocoHole?0:taskPoint?0:Math.asin(amplitude*.001/setup.length)*Math.sin(2*Math.PI*setup.frequency*t+i*.53);
+    const hingeOverride=mujocoHole?MujocoPlayback.panelHingeFromHole(row.hole,row.insertion_axis||[1,0,0],setup.length):null;
+    drawPanel(panel,angle,taskPoint || overview || i!==0 || row.visible,i===0,taskPoint?'cn3':currentSocket,hingeOverride);
     const held=!taskPoint && !overview && i===0;
    const exit=drawWasher(f,top,held,i);
    if(held){bind(cylinder);hangingCord(exit,toolPoint(tool,[0,-.013,.079]));bind(cube);}
@@ -329,7 +331,10 @@ function draw(){
  box(matrix(0,0,(floorZ-.048)/2,.32,.35,-.048-floorZ),[.32,.40,.43]);
  const axis=currentAxis,L=setup.length;
  const limit=Math.asin(amplitude*.001/L);
- const angle=limit*Math.sin(2*Math.PI*setup.frequency*r.t);
+ const mujocoFrame=r.backend==='mujoco';
+ const angle=mujocoFrame?0:limit*Math.sin(2*Math.PI*setup.frequency*r.t);
+ const drawnHole=mujocoFrame?MujocoPlayback.drawnHoleCenter(r.hole,r.insertion_axis||[1,0,0],L):null;
+ if(mujocoFrame)transportHistory=[{time:0,metres:r.hole[1]+.10,rate:0,running:false}];
  const transport=transportAt(simulationTime());
  const hinge=panelMount([LINE.left,transport.metres-.10,0],angle);
  const actualRate=transport.running?transport.rate:0;
@@ -367,28 +372,73 @@ function draw(){
   }
   const plug=el('plugType').value;
  el('pairing').textContent=plug===currentSocket?'插头与孔型对应':'插头与孔型不同 · 仅跟随';
- el('offset').textContent='摆动位移 '+(L*Math.sin(angle)*1000).toFixed(1)+' mm';
+ el('offset').textContent=mujocoFrame?'面板倾摆仅作展示，本运行未驱动摆动':'摆动位移 '+(L*Math.sin(angle)*1000).toFixed(1)+' mm';
  el('separation').textContent='孔心高于机顶 '+((z-r.washer_top_z)*1000).toFixed(0)+' mm';
  el('gap').textContent='针尖至面板 '+((x-r.tcp[0])*1000).toFixed(0)+' mm';
  el('roll').textContent='摆长 '+(L*1000).toFixed(0)+' mm';
  el('time').textContent=(overview?lineTime:r.t).toFixed(2)+' s';
+ if(mujocoFrame){
+  el('error').textContent='插座 '+drawnHole.map(v=>(v*1000).toFixed(1)).join(', ')+' mm';
+  el('gap').textContent='有效深度 '+(r.effective_depth_m*1000).toFixed(2)+' mm · 轴向力 '+r.force_n.toFixed(2)+' N';
+  el('tilt').textContent='插入方向固定，未补面板倾摆';
+  el('state').textContent=`MuJoCo 回放 · ${r.task_state} · ${overview?'整线总览':'局部视图'}`;
+  el('time').textContent=playbackTime.toFixed(3)+' s';
+ }else{
  el('error').textContent='横向误差 '+((y-r.tcp[1])*1000).toFixed(1)+' mm';
  el('tilt').textContent='插座倾角 '+(angle*180/Math.PI).toFixed(1)+'°';
  el('state').textContent=(Math.abs(transport.metres-(r.carrier_y+.10))>.0001?'机械臂按原速回放 · ':'')+(r.visible?'可见':'遮挡')+' · '+(r.active?'跟随中':'等待观测');
- el('seek').value=overview?Math.round((transport.metres%perimeter)/perimeter*10000):idx;
+ }
+ if(mujocoFrame){
+  const span=rows[rows.length-1].t-rows[0].t;
+  el('seek').max=1000000;
+  el('seek').value=span?Math.round((playbackTime-rows[0].t)/span*1000000):0;
+ }else el('seek').value=overview?Math.round((transport.metres%perimeter)/perimeter*10000):idx;
+}
+let playbackTime=0;
+function isMujoco(){return el('mode').value==='mujoco' && records && records.mujoco;}
+function syncMujoco(time){
+ const frames=records.mujoco;
+ playbackTime=Math.min(Math.max(time,frames[0].t),frames[frames.length-1].t);
+ idx=MujocoPlayback.shownFrame(frames,playbackTime);
 }
 function tick(t){
  if(start!==null){
    const rows=records[el('mode').value];
-   const clock=Math.max(0,(t-start)/1000*Number(el('speed').value));
+   const speed=Number(el('speed').value);
+   const clock=MujocoPlayback.clockAt(t,start,speed);
+   if(isMujoco()){
+    syncMujoco(clock);
+    draw();
+    if(playbackTime>=rows[rows.length-1].t-1e-9){start=null;el('play').textContent='重播';}
+   }else{
    if(overview){lineTime=clock;idx=0;}else{idx=Math.min(rows.length-1,Math.floor(clock/.04));}
    draw();
    if(!overview && idx===rows.length-1){start=null;el('play').textContent='重播';}
+   }
  }
  requestAnimationFrame(tick);
 }
-el('play').onclick=()=>{if(start===null){if(idx>=records.p.length-1)idx=0;start=performance.now()-(overview?lineTime:idx*.04)*1000/Number(el('speed').value);el('play').textContent='暂停';}else{start=null;el('play').textContent='播放';}};
-el('seek').oninput=e=>{if(overview){
+el('play').onclick=()=>{
+ if(isMujoco()){
+  const frames=records.mujoco;
+  if(start===null){
+   if(playbackTime>=frames[frames.length-1].t-1e-9)playbackTime=frames[0].t;
+   start=MujocoPlayback.resumeStart(performance.now(),playbackTime,Number(el('speed').value));
+   el('play').textContent='暂停';
+  }else{start=null;el('play').textContent='播放';}
+  return;
+ }
+ if(start===null){if(idx>=records.p.length-1)idx=0;start=performance.now()-(overview?lineTime:idx*.04)*1000/Number(el('speed').value);el('play').textContent='暂停';}else{start=null;el('play').textContent='播放';}
+};
+el('seek').oninput=e=>{
+ if(isMujoco()){
+  const frames=records.mujoco;
+  syncMujoco(MujocoPlayback.timeFromSeek(e.target.value,1000000,frames[0].t,frames[frames.length-1].t));
+  if(start!==null)start=MujocoPlayback.resumeStart(performance.now(),playbackTime,Number(el('speed').value));
+  draw();
+  return;
+ }
+ if(overview){
  const time=simulationTime(),current=transportAt(time);
  const metres=Number(e.target.value)/10000*perimeter;
  transportHistory=transportHistory.filter(s=>s.time<time);
@@ -396,13 +446,20 @@ el('seek').oninput=e=>{if(overview){
  }else idx=Number(e.target.value);if(start!==null)start=performance.now()-(overview?lineTime:idx*.04)*1000/Number(el('speed').value);draw();};
 el('layout').onchange=()=>{
  const prev=transportAt(simulationTime());
+ const saved=playbackTime;
  transportHistory=[{time:0,metres:0,rate:prev.rate,running:prev.running}];
- overview=el('layout').value==='line';idx=0;lineTime=0;start=null;zoom=1;
+ overview=el('layout').value==='line';
+ if(isMujoco()){
+  syncMujoco(saved);
+  if(start!==null)start=MujocoPlayback.resumeStart(performance.now(),playbackTime,Number(el('speed').value));
+ }else{idx=0;lineTime=0;start=null;el('play').textContent='播放';}
+ zoom=1;
  pitch=overview?.93:.36;el('speed').value=overview?'12':'1';
- el('seek').max=overview?10000:records.p.length-1;
- el('play').textContent='播放';el('stationStats').hidden=overview;draw();
+ if(!isMujoco())el('seek').max=overview?10000:records.p.length-1;
+ el('stationStats').hidden=overview && !isMujoco();
+ draw();
 };
-el('speed').onchange=()=>{if(start!==null)start=performance.now()-(overview?lineTime:idx*.04)*1000/Number(el('speed').value);};
+el('speed').onchange=()=>{if(start!==null)start=isMujoco()?MujocoPlayback.resumeStart(performance.now(),playbackTime,Number(el('speed').value)):performance.now()-(overview?lineTime:idx*.04)*1000/Number(el('speed').value);};
 el('mode').onchange=draw;window.addEventListener('resize',draw);
 canvas.onpointerdown=e=>{drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId);};
 canvas.onpointermove=e=>{if(!drag)return;yaw+=(e.clientX-drag[0])*.009;pitch=Math.max(.02,Math.min(1.48,pitch+(e.clientY-drag[1])*.008));drag=[e.clientX,e.clientY];draw();};
@@ -447,7 +504,24 @@ el('plugType').onchange=draw;el('socketType').onchange=setSway;el('axis').onchan
  gl.useProgram(program);gl.enable(gl.DEPTH_TEST);gl.clearColor(.060,.105,.15,1);
  const [data,mesh]=await Promise.all([fetch(replayDir+'replay.json',{cache:'no-store'}).then(r=>r.json()),fetch(replayDir+'mesh.bin').then(r=>r.arrayBuffer())]);
  robot=bindGeometry(new Float32Array(mesh));cube=bindGeometry(unitCube());cylinder=bindGeometry(unitCylinder());parts=data.parts;setup=data;records=baseline=data.frames;
-  el('seek').max=records.p.length-1;el('play').disabled=false;await setSway();requestAnimationFrame(tick);
+  el('seek').max=records.p.length-1;el('play').disabled=false;await setSway();
+ try{
+  const catalog=await (await fetch('runs/catalog.json',{cache:'no-store'})).json();
+  for(const run of catalog.runs||[]){
+   const option=new Option(run.label || `${run.scene} · ${run.task} · ${run.outcome}`,run.file);
+   option.dataset.backend='mujoco';
+   el('taskRun').add(option);
+  }
+ }catch(error){/* 没有导出的 MuJoCo 运行时保留运动学回放 */}
+ el('taskRun').onchange=async()=>{
+  const file=el('taskRun').value;
+  if(!file){records=baseline;el('mode').value='p_ff';el('seek').max=records.p.length-1;idx=0;draw();return;}
+  const run=await (await fetch('runs/'+file,{cache:'no-store'})).json();
+  records={...baseline,mujoco:run.frames};
+  if(![...el('mode').options].some(option=>option.value==='mujoco'))el('mode').add(new Option('MuJoCo 任务回放','mujoco'));
+  el('mode').value='mujoco';idx=0;el('seek').max=run.frames.length-1;draw();
+ };
+ requestAnimationFrame(tick);
   try{
     const response=await fetch(`analysis/${armSelect.value}.json`,{cache:'no-store'});
     if(response.status===404)return;

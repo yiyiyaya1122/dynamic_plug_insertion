@@ -1,0 +1,15 @@
+{
+  "pin_radius_m": 0.004,
+  "pin_length_m": 0.025,
+  "nose": "hemisphere",
+  "nose_radius_m": 0.004,
+  "radial_clearance_m": 0.001,
+  "bore_depth_m": 0.03,
+  "chamfer_radial_m": 0.0,
+  "face_thickness_m": 0.004,
+  "outer_radius_m": 0.018,
+  "bore_segments": 16,
+  "friction": [0.15, 0.001, 0.0001],
+  "insertion_axis_world": [1, 0, 0],
+  "conveyor_axis_world": [0, 1, 0]
+}

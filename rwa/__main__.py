@@ -75,13 +75,11 @@ def main() -> None:
     station = commands.add_parser("station", help="Export a WebGL station overlay")
     station.add_argument("--task", type=Path, required=True)
     station.add_argument("--output", type=Path, required=True)
-    view = commands.add_parser("view")
-    view.add_argument("--port", type=int, default=8080)
     slice_ = commands.add_parser("slice")
     slice_.add_argument("--axis", choices="xyz", default="z")
     slice_.add_argument("--at", type=float, required=True)
     slice_.add_argument("--output", type=Path, required=True)
-    for command in (view, slice_, station, commands.add_parser("report")):
+    for command in (slice_, station, commands.add_parser("report")):
         command.add_argument("--result", type=Path, required=True)
 
     speed = commands.add_parser(
@@ -221,12 +219,6 @@ def main() -> None:
             with args.output.open("x") as stream:
                 json.dump(overlay, stream, separators=(",", ":"), allow_nan=False)
             logging.info("Saved station overlay: %s", args.output)
-        elif args.command == "view":
-            if not 1 <= args.port <= 65535:
-                raise ValueError("Port must be in [1, 65535]")
-            from .view import serve
-
-            serve(data, metadata, args.port)
         elif args.command == "slice":
             if not np.isfinite(args.at):
                 raise ValueError("Slice coordinate must be finite")

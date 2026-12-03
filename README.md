@@ -52,10 +52,9 @@ rwa workspace generate --robot flexiv_rizon4 --samples 100000 --seed 7 --resolut
 rwa report --result results/rwa/rizon-example
 rwa slice --result results/rwa/rizon-example --axis z --at 0.48 --output results/rwa/rizon-example/z048.png
 rwa task analyze --robot flexiv_rizon4 --task rwa/examples/washer_line.yaml
-rwa view --result results/rwa/rizon-example --port 8080
 ```
 
-如果 `conda` 不在 `PATH`，将上述命令里的 `conda` 换成 `~/miniconda3/bin/conda`。`view` 仅监听 `127.0.0.1`，用浏览器打开终端显示的地址。`generate` 支持 `--method random` 和 `--workers 2`，省略 `--output` 会新建带时间戳的目录。
+如果 `conda` 不在 `PATH`，将上述命令里的 `conda` 换成 `~/miniconda3/bin/conda`。工作空间点云在下方的整线网页查看。`generate` 支持 `--method random` 和 `--workers 2`，省略 `--output` 会新建带时间戳的目录。
 
 ### 模型验证与三机对比
 
@@ -93,3 +92,60 @@ conda run --no-capture-output -n dynamic_plug_insertion python -m http.server 87
 ```
 
 打开 `http://127.0.0.1:8781/?analysis=1`。蓝色为已观测体素（最多显示 30,000 个），绿／橙标记对应找到／未找到逆解的任务点。选中任务点后，产线按该点的 Y 坐标静态摆放，机械臂显示对应的逆解姿态；选择「原有回放」恢复播放控制。产线场景是名义工位，使用国标三孔和无摆动面板，不进行动态插入或碰撞验证。切换机型会加载对应的 `robot_web/analysis/<机型>.json`（如有）；导出命令不会覆盖已有文件。
+
+工具库的十三项能力、两个任务和抓取复用清单见 `docs/TOOLKIT.md`。
+
+# 动态插入仿真
+
+第一阶段在 MuJoCo 中仿真 Flexiv Rizon 4 持圆柱销，跟随并柔顺插入沿产线运动的孔。销是圆柱杆加同半径半球头，孔是有径向间隙的多边形直孔。只让销和插座碰撞。控制器不依赖 MuJoCo；产线用 slide joint 的速度执行器驱动，接触期间不覆写插座位姿。
+
+已有 `dynamic_plug_insertion` 环境时补装 MuJoCo。新建环境直接使用 `environment.yml`。
+
+```bash
+~/miniconda3/bin/conda env create -f environment.yml
+~/miniconda3/bin/conda run -n dynamic_plug_insertion python -m pip install 'mujoco==3.3.6'
+insert() { env -u PYTHONPATH -u LD_LIBRARY_PATH PYTHONNOUSERSITE=1 ~/miniconda3/bin/conda run --no-capture-output -n dynamic_plug_insertion python "$@"; }
+```
+
+`conda` 已在 `PATH` 时，把上面的可执行文件换成 `conda`。四条 Demo 和失败案例都从仓库根目录运行，结果各自写入 `results/dynamic_insertion/<运行目录>/`。
+
+```bash
+insert -m tasks.dynamic_insertion --demo follow
+insert -m tasks.dynamic_insertion --demo static
+insert -m tasks.dynamic_insertion --demo moving
+insert -m tasks.dynamic_insertion --demo compare
+insert -m tasks.dynamic_insertion --demo rim-failure
+```
+
+对应配置是 `scenarios/dynamic_insertion/` 下的 `follow.yaml`、`static_insert.yaml`、`moving_insert.yaml`、`compare.yaml` 和 `rim_failure.yaml`。销孔尺寸来自 `workcells/washer_line/pin_socket.json`，面板和工具长度来自 `workcells/washer_line/station.json`，插入姿态与 `rwa/examples/washer_line.yaml` 相同。匀速跟随插入也可以直接指定场景：
+
+```bash
+insert -m tasks.dynamic_insertion --scenario scenarios/dynamic_insertion/moving_insert.yaml
+insert -m analysis.dynamic_insertion results/dynamic_insertion/<运行目录>
+insert -m tasks.dynamic_insertion --scenario scenarios/dynamic_insertion/compare.yaml --controller pid_velocity_feedforward --repeats 5
+```
+
+`analysis` 从同一次运行的 `streams.npz` 重算指标。`--repeats` 的成功率写在单独的 `repeat_summary.json`，不和单次 `metrics.json` 混用。世界坐标原点是名义机器人基座；四元数为 `xyzw`。插座 Y 来自传送带编码器加工位模型，2 mm 或 10 mm 的安装偏差不进入观测。力控使用接触合力，MuJoCo 站点传感器含关节约束力，只作原始记录。启停轨迹模式 `stop_restart` 已保留但本版不执行。
+
+# MuJoCo 整线播放
+
+同一段视频里依次播放环线流动、三款机械臂的跟踪回放、三种插座和插头，以及移动销孔的物理插入。洗衣机和面板用与网页相同的环线尺寸，外形做了简化。机械臂使用现有网格。
+
+有显示器时直接打开 MuJoCo 窗口，依次播放环线、跟踪和插入。关闭窗口即停止。
+
+```bash
+insert -m simulation.mujoco.line_player
+```
+
+只要视频、不弹窗口时加 `--video`。文件在 `results/line_show/<运行目录>/line.mp4`。
+
+正式任务仿真的后端是 MuJoCo。`insertion_bench` 只有销和孔；`station` 在同一物理插座外加整线展示。历史横向跟踪仍是运动学基线。
+
+```bash
+insert -m benchmarks.mujoco_tracking --scene insertion_bench
+insert -m tasks.dynamic_insertion --demo follow --scene station
+insert -m benchmarks.tracking
+insert -m analysis.dynamic_insertion.web_export results/dynamic_insertion/<运行目录>
+```
+
+导出的运行出现在整线网页的「MuJoCo 运行」列表。网页的播放、暂停和拖动只改变观看进度。

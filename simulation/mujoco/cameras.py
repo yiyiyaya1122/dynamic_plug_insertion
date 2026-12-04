@@ -7,10 +7,10 @@ import numpy as np
 from interfaces.vision import CameraModel
 
 
-def add_cameras(spec, cameras: list[CameraModel], feature: dict | None, mujoco):
+def add_cameras(spec, cameras: list[CameraModel], feature: dict | None, mujoco, *, include_face=True):
     spec.visual.headlight.ambient[:] = [0.85, 0.85, 0.85]
     spec.visual.headlight.diffuse[:] = [0.15, 0.15, 0.15]
-    if feature and feature.get("socket_type"):
+    if include_face and feature and feature.get("socket_type"):
         from simulation.mujoco.socket_faces import add_socket_face
         add_socket_face(spec.body("socket"), feature, mujoco)
     if feature is not None and (feature.get("method", "panel_patch") == "panel_patch" or feature.get("comparison_patch", False)):

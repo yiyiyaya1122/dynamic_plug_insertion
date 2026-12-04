@@ -1,6 +1,6 @@
 name: moving_insert
 seed: 7
-duration_s: 4.5
+duration_s: 9.0
 control_period_s: 0.001
 physics_period_s: 0.001
 controller: pid_velocity_feedforward
@@ -13,7 +13,7 @@ conveyor:
   mode: constant_velocity
   speed_m_s: 0.012
 initial_tcp_error_m: [0.0, 0.0, 0.0]
-socket_mount_error_m: [0.0, 0.0, 0.002]
+socket_mount_error_m: [0.0, 0.0, 0.00015]
 pid:
   kp: 2.5
   ki: 0.15
@@ -30,11 +30,12 @@ admittance:
 insertion:
   approach_speed_m_s: 0.01
   insert_speed_m_s: 0.006
-  target_tip_depth_m: 0.016
+  target_tip_depth_m: 0.0145
   retreat_speed_m_s: 0.01
+  withdraw_clearance_m: 0.005
   retreat_time_s: 0.4
 success:
-  min_full_diameter_depth_m: 0.008
+  min_full_diameter_depth_m: 0.012
   max_radial_error_m: 0.0025
   max_tilt_rad: 0.15
   hold_s: 0.3

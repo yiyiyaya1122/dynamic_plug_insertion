@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 
 
-def contact_wrench(model, data, body_id, point_world):
+def contact_wrench(model, data, body_id, point_world, *, geometry_forces=None):
     """Force and torque applied to ``body_id`` by contacts, about ``point_world``.
 
     ``mj_contactForce`` stores a non-negative normal force in the contact frame.
@@ -32,6 +32,10 @@ def contact_wrench(model, data, body_id, point_world):
             contact_force, contact_torque = on_second, torque_on_second
         else:
             contact_force, contact_torque = -on_second, -torque_on_second
+        if geometry_forces is not None:
+            geom_id = contact.geom2 if body_2 == body_id else contact.geom1
+            if geom_id in geometry_forces:
+                geometry_forces[geom_id] += contact_force
         arm = np.asarray(contact.pos, dtype=float) - point_world
         force += contact_force
         torque += contact_torque + np.cross(arm, contact_force)

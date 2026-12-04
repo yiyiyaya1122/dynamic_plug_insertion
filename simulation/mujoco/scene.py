@@ -1,4 +1,4 @@
-"""Build the Rizon pin-and-socket scene from the workcell files."""
+"""Build the Rizon and three-blade connector on the workcell slide."""
 
 from __future__ import annotations
 
@@ -27,27 +27,6 @@ class SceneIndex:
     joint_limits: np.ndarray
 
 
-def _ring(body, name, inner, outer, x0, x1, segments, friction, mujoco):
-    if x1 - x0 <= 1e-6 or outer - inner <= 1e-6:
-        return
-    mid = 0.5 * (inner + outer)
-    half_radial = 0.5 * (outer - inner)
-    half_x = 0.5 * (x1 - x0)
-    half_tangent = mid * np.tan(np.pi / segments) * 1.3
-    center_x = 0.5 * (x0 + x1)
-    for index in range(segments):
-        angle = 2 * np.pi * index / segments
-        quaternion = Rotation.from_euler("x", angle).as_quat()
-        geom = body.add_geom(
-            name=f"{name}_{index}",
-            type=mujoco.mjtGeom.mjGEOM_BOX,
-            size=[half_x, half_radial, half_tangent],
-            pos=[center_x, mid * np.cos(angle), mid * np.sin(angle)],
-            quat=[float(quaternion[3]), float(quaternion[0]), float(quaternion[1]), float(quaternion[2])],
-        )
-        _contact(geom, friction)
-
-
 def _contact(geom, friction):
     geom.friction = list(friction)
     geom.condim = 3
@@ -56,6 +35,26 @@ def _contact(geom, friction):
     geom.solref = [0.012, 1.0]
     geom.solimp = [0.9, 0.95, 0.001, 0.5, 2.0]
     geom.density = 250
+
+
+def _connector(body, geometry, mujoco, *, seated=False):
+    from simulation.mujoco.line_scene import _box
+
+    prefix = "seated" if seated else "plug"
+    length = float(geometry["blade_length_m"])
+    for index, ((u, v), angle) in enumerate(zip(geometry["blade_centers_m"], geometry["blade_angles_deg"])):
+        blade = body.add_geom(
+            name=f"{prefix}_blade_{index}", type=mujoco.mjtGeom.mjGEOM_BOX,
+            size=[geometry["blade_half_width_m"], geometry["blade_half_height_m"], length/2],
+            pos=[u, v, -length/2], quat=np.roll(Rotation.from_euler("z", angle, degrees=True).as_quat(), 1),
+            rgba=[.78, .67, .39, 0 if seated else 1], density=0,
+        )
+        if not seated:
+            _contact(blade, geometry["friction"])
+            blade.contype, blade.conaffinity = 1, 2
+            blade.density = 400
+    _box(body, f"{prefix}_plug_shell" if seated else "held_plug_shell",
+         [.018, .020, .013], [0, 0, -length-.013], [.89, .72, .29, 0 if seated else 1], mujoco)
 
 
 def build_scene(spec_source: str, geometry: dict, mount_xyz, start_y, mount_error, with_line=False):
@@ -70,29 +69,13 @@ def build_scene(spec_source: str, geometry: dict, mount_xyz, start_y, mount_erro
     base.pos[:] = np.asarray(mount_xyz, dtype=float) + np.asarray(base.pos)
 
     tool_z = float(geometry["tool_z_m"])
-    radius = float(geometry["pin_radius_m"])
-    length = float(geometry["pin_length_m"])
-    friction = geometry["friction"]
     link7 = spec.body("link7")
     link7.add_site(name="force_sensor", pos=[0, 0, 0], size=[0.002, 0, 0])
     plug = link7.add_body(name="plug", pos=[0, 0, tool_z])
     plug.gravcomp = 1
-    shank_half = 0.5 * (length - radius)
-    shank = plug.add_geom(
-        name="pin_shank",
-        type=mujoco.mjtGeom.mjGEOM_CYLINDER,
-        size=[radius, shank_half, 0],
-        pos=[0, 0, -(length + radius) / 2],
-    )
-    nose = plug.add_geom(
-        name="pin_nose",
-        type=mujoco.mjtGeom.mjGEOM_SPHERE,
-        size=[radius, 0, 0],
-        pos=[0, 0, -radius],
-    )
-    for geom in (shank, nose):
-        _contact(geom, friction)
-        geom.density = 400
+    from simulation.mujoco.socket_faces import add_socket_face
+
+    _connector(plug, geometry, mujoco)
     plug.add_site(name="tcp", pos=[0, 0, 0], size=[0.002, 0, 0])
 
     panel = np.asarray(mount_error, dtype=float) + np.array(
@@ -106,22 +89,10 @@ def build_scene(spec_source: str, geometry: dict, mount_xyz, start_y, mount_erro
     slide.damping = 1.0
     socket = carriage.add_body(name="socket", pos=panel.tolist())
     socket.add_site(name="socket_mouth", pos=[0, 0, 0], size=[0.002, 0, 0])
-    hole = radius + float(geometry["radial_clearance_m"])
-    segments = int(geometry["bore_segments"])
-    _ring(
-        socket, "face", hole, float(geometry["outer_radius_m"]),
-        -float(geometry["face_thickness_m"]), 0.0, segments, friction, mujoco,
-    )
-    chamfer = float(geometry["chamfer_radial_m"])
-    if chamfer > 0:
-        _ring(socket, "chamfer", hole, hole + chamfer, 0.0, chamfer, segments, friction, mujoco)
-        bore_start = chamfer
-    else:
-        bore_start = 0.0
-    _ring(
-        socket, "bore", hole, hole + 0.004, bore_start,
-        float(geometry["bore_depth_m"]), segments, friction, mujoco,
-    )
+    seated = socket.add_body(name="seated_plug", pos=[0, 0, 0])
+    _connector(seated, geometry, mujoco, seated=True)
+    add_socket_face(socket, {"socket_type": "cn3", "face_offset_m": [0, 0, 0]}, mujoco,
+                    name="cn3_socket", connector=geometry)
     cameras = []
     if geometry.get("cameras"):
         from interfaces.vision import load_camera
@@ -133,36 +104,22 @@ def build_scene(spec_source: str, geometry: dict, mount_xyz, start_y, mount_erro
             cameras,
             geometry.get("vision_feature"),
             mujoco,
+            include_face=False,
         )
-    cn3_follow = geometry.get("mode") == "follow_only" and (
-        geometry.get("vision_feature", {}).get("socket_type") == "cn3"
-    )
     if with_line:
-        from simulation.mujoco.line_scene import add_line
+        from simulation.mujoco.line_scene import (
+            _add_free_cord, add_line, add_task_socket_panel, add_tool_visuals,
+        )
 
         add_line(spec, mujoco, task_scene=True)
-        if cn3_follow:
-            from simulation.mujoco.line_scene import _add_free_cord, _box, add_task_socket_panel, add_tool_visuals
-
-            add_tool_visuals(spec, link7, mujoco, cameras[0] if cameras else None)
-            _add_free_cord(spec, mujoco)
-            _box(plug, "held_plug_shell", [0.018, 0.017, 0.016], [0, 0, -0.033],
-                 [0.89, 0.72, 0.29, 1], mujoco)
-            for index, (u, v, angle) in enumerate(((0, .013, 0), (-.010, -.006, -27.5), (.010, -.006, 27.5))):
-                pin = _box(plug, f"held_plug_blade_{index}", [0.0015, 0.003, 0.009],
-                           [u, v, -0.009], [0.73, 0.63, 0.44, 1], mujoco)
-                tilt = np.radians(angle) / 2
-                pin.quat = [np.cos(tilt), 0, 0, np.sin(tilt)]
-            face = np.asarray(geometry["vision_feature"]["face_offset_m"], dtype=float)
-            add_task_socket_panel(socket, face, mujoco)
+        add_tool_visuals(spec, link7, mujoco, cameras[0] if cameras else None)
+        _add_free_cord(spec, mujoco)
+        add_task_socket_panel(socket, [0, 0, 0], mujoco)
     for geom in spec.geoms:
         name = geom.name or ""
-        if cn3_follow and (
-            name in {"pin_shank", "pin_nose"}
-            or name.startswith(("face_", "bore_", "chamfer_", "panel_0_"))
-        ):
+        if name.startswith("panel_0_"):
             geom.rgba[3] = 0
-        if name not in {"pin_shank", "pin_nose"} and not name.startswith(("face_", "bore_", "chamfer_")):
+        if not name.startswith(("plug_blade_", "cn3_socket_")):
             geom.contype = 0
             geom.conaffinity = 0
 

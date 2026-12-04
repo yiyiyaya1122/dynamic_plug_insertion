@@ -53,6 +53,8 @@ def _metrics_row(metrics):
         "reason": metrics["reason"],
         "conveyor_position_rmse_m": metrics["conveyor_position_rmse_m"],
         "final_effective_insertion_depth_m": metrics["final_effective_insertion_depth_m"],
+        "peak_effective_insertion_depth_m": metrics.get("peak_effective_insertion_depth_m"),
+        "withdrawal_completed": metrics.get("withdrawal_completed"),
         "peak_compressive_axial_force_n": metrics["peak_compressive_axial_force_n"],
         "peak_lateral_force_n": metrics["peak_lateral_force_n"],
     }
@@ -95,6 +97,10 @@ def judge(runs, trajectories) -> list:
                     scene, task, "outcome/reason", f"{outcome}/{reason}",
                     f"{row.get('outcome')}/{row.get('reason')}", "expected result mismatch",
                 ))
+            if task == "moving" and row.get("peak_effective_insertion_depth_m") is not None:
+                if row["peak_effective_insertion_depth_m"] < .012 or not row.get("withdrawal_completed"):
+                    findings.append(_finding(scene, task, "seating/withdrawal",
+                                             "12 mm and withdrawn", str(row), "incomplete task"))
             for field in TOLERANCE:
                 value = row.get(field)
                 if not _finite(value):
@@ -180,7 +186,7 @@ def _report(runs, pairs, findings, exported):
         "findings": findings,
         "accepted": not findings,
         "web_export": exported,
-        "contact": "pin and socket rings only",
+        "contact": "three blades and three aperture walls/cavity stops",
         "display_only": "station washers, background panels, pads, rails, and floor",
         "panel_swing": "visual_only; the active panel is locked to the physical mouth",
     }

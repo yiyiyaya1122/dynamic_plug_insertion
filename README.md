@@ -117,7 +117,7 @@ insert -m tasks.dynamic_insertion --demo compare
 insert -m tasks.dynamic_insertion --demo rim-failure
 ```
 
-对应配置是 `scenarios/dynamic_insertion/` 下的 `follow.yaml`、`static_insert.yaml`、`moving_insert.yaml`、`compare.yaml` 和 `rim_failure.yaml`。销孔尺寸来自 `workcells/washer_line/pin_socket.json`，面板和工具长度来自 `workcells/washer_line/station.json`，插入姿态与 `rwa/examples/washer_line.yaml` 相同。匀速跟随插入也可以直接指定场景：
+对应配置是 `scenarios/dynamic_insertion/` 下的 `follow.yaml`、`static_insert.yaml`、`moving_insert.yaml`、`compare.yaml` 和 `rim_failure.yaml`。三脚与三孔的仿真尺寸来自 `workcells/washer_line/cn3_socket.json`，面板和工具长度来自 `workcells/washer_line/station.json`，插入姿态与 `rwa/examples/washer_line.yaml` 相同。匀速跟随插入也可以直接指定场景：
 
 ```bash
 insert -m tasks.dynamic_insertion --scenario scenarios/dynamic_insertion/moving_insert.yaml
@@ -173,8 +173,41 @@ python -m tasks.dynamic_insertion --scenario scenarios/dynamic_insertion/cn3_fol
 python -m benchmarks.dynamic_insertion.socket_speed --speed 0.012
 ```
 
-`cn3_follow` 默认依据三孔的形状和排列定位，利用孔边亮面拟合深度，在 base 坐标系估计 Y 向速度。相机参数及其来源见 `workcells/washer_line/cameras.yaml`。三孔面板用于视觉跟随，接触演示使用原圆销孔几何。
+`cn3_follow` 默认依据三孔的形状和排列定位，利用孔边亮面拟合深度，在 base 坐标系估计 Y 向速度。相机参数及其来源见 `workcells/washer_line/cameras.yaml`。用于识别的三孔与正式任务中的碰撞孔使用同一份几何。
 
 `holes_s3` 通过独立的 `keypoint_detection` 环境复用相邻 `task_handle` 仓库的 S3 权重及预处理、解码和 NMS。检测框限制三孔搜索范围，S_left/S_right 用于置信度检查。默认允许模型未检出时回退到孔形检测。严格模式将模型未检出计为无效观测。多插座画面可通过归一化的 `vision.feature.search_roi_xyxy` 选择目标区域。
 
 测速基准以同一编码器控制轨迹对比三孔几何、严格 S3、绿色特征和编码器。结果写入 `results/socket_speed/<批次>/comparison.json`。逐帧检测来源见 `streams.npz` 中的 `vision_feature_reason`。新增插座类型时，在相机配置注册对应参数，并在 `SOCKET_LAYOUTS` 注册孔位排列。仿真使用新面板时还需提供其渲染几何。
+
+### 三脚三孔接触与产线工况
+
+正式任务使用三枚矩形插脚、对应孔壁和孔底限位。当前尺寸为仿真假设。每次运行记录四阶段、各脚的有效深度和接触力。成功后依次张开夹爪、将就位插头留在随产线移动的插座上、沿插入轴退到安全距离，再用关节执行器回到启动关节位。失败时夹持插头撤离。留置阶段使用固定于插座的仿真约束，尚未验证插座锁止或摩擦保持力。
+
+```bash
+export MUJOCO_GL=egl
+python -m tasks.dynamic_insertion --demo moving --scene station
+python -m tasks.dynamic_insertion --demo moving --scene station --conveyor-profile stop_restart
+python -m tasks.dynamic_insertion --demo moving --scene station --conveyor-profile emergency_stop --event-at 3.08
+python -m benchmarks.dynamic_insertion.conveyor_profiles
+```
+
+可选产线曲线为 `static`、`constant_velocity`、`variable`、`stop_restart` 和 `emergency_stop`。场景文件的 `conveyor` 段可设置事件时间 `event_s`、加减速时长 `ramp_s`、停线等待 `dwell_s` 和急停减速度 `brake_decel_m_s2`。这些曲线驱动 MuJoCo 滑台执行器；日志分别记录参考线速和实际速度。急停由仿真事件触发，任务停止轴向推进并撤离。
+
+使用以下单次运行查看四个阶段及成功复位。图像窗口状态栏显示当前阶段，运行结束后保留末帧。
+
+```bash
+MUJOCO_GL=egl python -m tasks.dynamic_insertion --demo moving --scene station   --observation-source vision_shadow --feature-method holes_geometry --show-camera
+```
+
+`streams.npz` 同时记录夹爪开度、释放时刻、插头与插座位姿、逐脚深度、关节目标及实际关节角。结果中分别给出插头留置深度和末端复位误差。
+
+### 高速跟随演示与 MuJoCo 可达点
+
+`fast-moving` 以 24 mm/s（1.44 m/min）运行线体。机械臂从落后 10 mm 开始追赶，横向误差达到门槛并连续保持 1.5 s 后才接近。默认 `moving` 保持原工况和验收时序。
+
+```bash
+MUJOCO_GL=egl python -m tasks.dynamic_insertion --demo fast-moving --scene station \
+  --observation-source vision_shadow --feature-method holes_geometry --show-camera --rwa-overlay
+```
+
+在原生 MuJoCo 窗口按 K 开关 RWA 可达点。采样平面位于接近目标的世界 X 位置，固定当前任务 TCP 姿态。在关节限位内找到逆解的点用绿色表示，有限次求解未找到解的点用橙色表示。运行目录的 `rwa_overlay.json` 记录每点的逆解结果和残差。点位筛选的范围限于固定姿态下的 IK，连续运动与碰撞需要分别验证。

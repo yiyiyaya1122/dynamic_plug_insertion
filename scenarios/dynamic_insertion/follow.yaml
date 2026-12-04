@@ -29,8 +29,9 @@ admittance:
 insertion:
   approach_speed_m_s: 0.01
   insert_speed_m_s: 0.006
-  target_tip_depth_m: 0.016
+  target_tip_depth_m: 0.0145
   retreat_speed_m_s: 0.01
+  withdraw_clearance_m: 0.005
   retreat_time_s: 0.4
 success:
   # Full-diameter depth is tip depth minus the 4 mm hemispherical nose.

@@ -1,0 +1,14 @@
+{
+  "geometry": "cn3",
+  "blade_centers_m": [[0.0, 0.012], [-0.012, -0.006], [0.012, -0.006]],
+  "blade_angles_deg": [0.0, 30.0, -30.0],
+  "blade_half_width_m": 0.00115,
+  "blade_half_height_m": 0.0035,
+  "blade_length_m": 0.02,
+  "slot_half_width_m": 0.0019,
+  "slot_half_height_m": 0.005,
+  "socket_depth_m": 0.0125,
+  "insertion_axis_world": [1, 0, 0],
+  "conveyor_axis_world": [0, 1, 0],
+  "friction": [0.15, 0.001, 0.0001]
+}

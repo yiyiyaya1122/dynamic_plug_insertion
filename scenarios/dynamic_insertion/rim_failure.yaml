@@ -9,11 +9,12 @@ joint_velocity_limit_rad_s: 1.2
 orientation_kp: 4.0
 orientation_limit_rad_s: 0.6
 tcp_standoff_m: 0.008
+tcp_alignment_tilt_deg: 3.0
 conveyor:
   mode: static
   speed_m_s: 0.0
 initial_tcp_error_m: [0.0, 0.0, 0.0]
-# 10 mm is outside the 5 mm hole radius, so the nose meets the face.
+# Vertical offset makes the earth blade meet the socket face.
 socket_mount_error_m: [0.0, 0.0, 0.01]
 pid:
   kp: 2.5
@@ -31,8 +32,9 @@ admittance:
 insertion:
   approach_speed_m_s: 0.01
   insert_speed_m_s: 0.006
-  target_tip_depth_m: 0.016
+  target_tip_depth_m: 0.0145
   retreat_speed_m_s: 0.01
+  withdraw_clearance_m: 0.005
   retreat_time_s: 0.4
 success:
   min_full_diameter_depth_m: 0.008

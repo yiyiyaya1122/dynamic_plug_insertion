@@ -80,7 +80,7 @@ class InsertionPolicy:
     def _axial(self, state, observed_depth, axial_force, lateral_force, observation) -> float:
         if state == "retreat":
             return -float(self.insertion["retreat_speed_m_s"])
-        if state in {"hold", "success"}:
+        if state in {"hold", "success", "release"}:
             return float(np.clip(4.0 * (self.insertion["target_tip_depth_m"] - observed_depth), -0.008, 0.008))
         if self.mode == "follow_only" or state == "sync":
             return float(np.clip(self.axial_gain * observation["axial_hold_error_m"], -self.limit, self.limit))

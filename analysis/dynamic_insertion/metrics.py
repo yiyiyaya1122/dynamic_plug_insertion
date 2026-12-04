@@ -36,7 +36,11 @@ def compute_metrics(arrays, config, outcome, reason) -> dict:
     axial = force @ insertion
     lateral = np.linalg.norm(force - axial[:, None] * insertion, axis=1)
     servo = np.asarray(arrays["conveyor_joint_command_m"]) - np.asarray(arrays["conveyor_joint_actual_m"])
-    return {
+    depth = np.asarray(arrays["effective_insertion_depth_m"])
+    blade_depths = np.asarray(arrays.get("blade_tip_depths_m", []))
+    seated = states == "hold"
+    peak = int(np.argmax(depth))
+    result = {
         "backend": config.get("backend", "mujoco"),
         "execution": config.get("execution", "mujoco_task"),
         "scene": config.get("scene", "insertion_bench"),
@@ -66,4 +70,38 @@ def compute_metrics(arrays, config, outcome, reason) -> dict:
         "peak_lateral_force_n": float(np.max(lateral)),
         "slide_servo_rmse_m": _rmse(servo, whole),
         "samples": int(len(time)),
+        "peak_effective_insertion_depth_m": float(depth[peak]),
     }
+    if blade_depths.size:
+        reference = np.flatnonzero(seated)[-1] if seated.any() else peak
+        contacts = np.linalg.norm(np.asarray(arrays["blade_contact_forces_n"]), axis=2)
+        started = np.flatnonzero(np.max(contacts, axis=1) > 0.3)
+        result.update(
+            conveyor_profile=config["conveyor"]["mode"],
+            phase_first_time_s={phase: float(time[np.flatnonzero(arrays["phase"] == phase)[0]])
+                                for phase in dict.fromkeys(arrays["phase"])},
+            blade_contact_peaks_n=np.max(contacts, axis=0).tolist(),
+            first_contact_blades=(np.flatnonzero(contacts[started[0]] > 0.3)+1).tolist() if started.size else [],
+            blade_depths_at_seating_m=blade_depths[reference].tolist() if seated.any() else None,
+            final_blade_tip_depths_m=blade_depths[-1].tolist(),
+            withdrawal_completed=bool(
+                states[-1] == "done" or (
+                    states[-1] == "failed" and "retreat" in states
+                    and arrays["deepest_blade_m"][-1] <= -config["insertion"]["withdraw_clearance_m"]
+                )
+            ),
+        )
+    if "plug_released" in arrays:
+        released = np.asarray(arrays["plug_released"], dtype=bool)
+        plug_depths = np.asarray(arrays["plug_blade_tip_depths_m"])
+        relative = np.asarray(arrays["plug_position_m"]) - np.asarray(arrays["socket_position_m"])
+        retained = bool(released[-1])
+        result.update(
+            plug_released=retained,
+            final_plug_blade_depths_m=plug_depths[-1].tolist(),
+            release_time_s=float(time[np.flatnonzero(released)[0]]) if retained else None,
+            plug_socket_drift_m=float(np.max(np.linalg.norm(relative[released]-relative[-1], axis=1))) if retained else None,
+            arm_returned_to_start=bool(states[-1] == "done" and arrays["arm_reset"][-1]),
+            final_arm_reset_error_rad=float(arrays["arm_reset_error_rad"][-1]),
+        )
+    return result

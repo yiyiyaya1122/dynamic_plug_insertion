@@ -57,13 +57,22 @@ class FramesAndControllers(unittest.TestCase):
         self.assertTrue(command.fresh(0.001))
         self.assertFalse(command.fresh(0.001 + 1e-6))
 
-    def test_stop_restart_is_reserved(self):
-        ConveyorReference("static")
+    def test_conveyor_profiles_integrate_through_speed_changes(self):
         position, velocity = ConveyorReference("constant_velocity", 0.02).sample(0.5)
         self.assertEqual((position, velocity), (0.01, 0.02))
         self.assertAlmostEqual(servo_velocity(0.01, 0.02, 0.009, 10, 0.1), 0.03)
-        with self.assertRaises(NotImplementedError):
-            ConveyorReference("stop_restart")
+        for mode in ("variable", "stop_restart", "emergency_stop"):
+            reference = ConveyorReference(mode, 0.02, event_s=1, ramp_s=.4, dwell_s=.5)
+            with self.subTest(mode=mode):
+                grid = np.linspace(0, 3, 3001)
+                positions, speeds = np.asarray([reference.sample(t) for t in grid]).T
+                np.testing.assert_allclose(np.diff(positions), .0005*(speeds[1:]+speeds[:-1]), atol=1e-10)
+        stopped = ConveyorReference("stop_restart", .02, event_s=1, ramp_s=.4, dwell_s=.5)
+        self.assertEqual(stopped.sample(1.7)[1], 0)
+        self.assertAlmostEqual(stopped.sample(2.4)[1], .02)
+        brake = ConveyorReference("emergency_stop", .02, event_s=1, brake_decel_m_s2=.2)
+        self.assertAlmostEqual(brake.sample(1.1)[0], .021)
+        self.assertEqual(brake.sample(1.2)[1], 0)
 
     def test_force_alone_is_not_success(self):
         config = json.loads((ROOT / "workcells/washer_line/pin_socket.json").read_text())
@@ -186,9 +195,26 @@ class ClosedLoopTests(unittest.TestCase):
         static = run_scenario("scenarios/dynamic_insertion/static_insert.yaml", static_dir)
         failure = run_scenario("scenarios/dynamic_insertion/rim_failure.yaml", failure_dir)
         self.assertEqual(static["metrics"]["outcome"], "success")
-        self.assertGreater(static["metrics"]["final_effective_insertion_depth_m"], 0.008)
+        self.assertGreater(static["metrics"]["peak_effective_insertion_depth_m"], 0.012)
         self.assertGreater(static["metrics"]["peak_compressive_axial_force_n"], 0.5)
+        self.assertTrue(static["metrics"]["withdrawal_completed"])
+        self.assertTrue(static["metrics"]["plug_released"])
+        self.assertTrue(static["metrics"]["arm_returned_to_start"])
+        self.assertLessEqual(static["metrics"]["final_arm_reset_error_rad"], .005)
+        self.assertLess(static["metrics"]["plug_socket_drift_m"], 1e-8)
+        self.assertGreaterEqual(min(static["metrics"]["final_plug_blade_depths_m"]), .012)
+        self.assertFalse(failure["metrics"]["plug_released"])
+        with np.load(static_dir / "streams.npz") as log:
+            released = log["plug_released"].astype(bool)
+            self.assertTrue(np.all(log["gripper_opening"][released] == 1))
+            self.assertLess(log["time_s"][released][0], log["time_s"][log["state"] == "reset"][0])
+        self.assertEqual(len(static["metrics"]["blade_depths_at_seating_m"]), 3)
+        self.assertEqual(list(static["metrics"]["phase_first_time_s"]), [
+            "synchronize", "align_approach", "compliant_insert", "withdraw",
+        ])
         self.assertEqual(failure["metrics"]["reason"], "blocked_on_socket_face")
         self.assertNotEqual(failure["metrics"]["outcome"], "success")
         self.assertEqual(failure["metrics"]["final_effective_insertion_depth_m"], 0.0)
         self.assertGreater(failure["metrics"]["peak_compressive_axial_force_n"], 2.0)
+        self.assertEqual(len(failure["metrics"]["first_contact_blades"]), 1)
+        self.assertTrue(failure["metrics"]["withdrawal_completed"])

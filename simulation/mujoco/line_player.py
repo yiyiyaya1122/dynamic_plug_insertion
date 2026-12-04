@@ -178,12 +178,7 @@ def _play_insertion(video, preview, output):
             holder["camera"] = _camera(mujoco, plant.data.site_xpos[plant.index.mouth], 0.55)
             holder["camera"].azimuth = 70
             holder["camera"].elevation = -16
-        place_line(
-            plant.model, plant.data,
-            config["start_y_m"] + float(plant.data.qpos[plant.index.slide_qpos]),
-            0.0, "cn3", None, None, mujoco, hide_station_panel=True,
-        )
-        mujoco.mj_forward(plant.model, plant.data)
+        mujoco.mj_kinematics(plant.model, plant.data)
         holder["camera"].lookat[:] = plant.data.site_xpos[plant.index.mouth]
         holder["renderer"].update_scene(plant.data, holder["camera"])
         image = holder["renderer"].render()
@@ -325,12 +320,7 @@ def _play_insertion_window(output):
     holder = {"viewer": None, "next": None}
 
     def on_frame(plant, time_s):
-        place_line(
-            plant.model, plant.data,
-            config["start_y_m"] + float(plant.data.qpos[plant.index.slide_qpos]),
-            0.0, "cn3", None, None, mujoco, hide_station_panel=True,
-        )
-        mujoco.mj_forward(plant.model, plant.data)
+        mujoco.mj_kinematics(plant.model, plant.data)
         if holder["viewer"] is None:
             holder["viewer"] = mujoco.viewer.launch_passive(plant.model, plant.data)
             holder["viewer"].cam.lookat[:] = plant.data.site_xpos[plant.index.mouth]

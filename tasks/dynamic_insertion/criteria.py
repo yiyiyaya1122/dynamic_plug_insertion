@@ -45,6 +45,7 @@ class TrialJudge:
         self._hold = 0.0
         self._blocked = 0.0
         self._retreat_left = 0.0
+        self.release_elapsed = 0.0
 
     def _set(self, state: str, reason: str):
         if state != self.state:
@@ -60,25 +61,59 @@ class TrialJudge:
         radial_m,
         tilt_rad,
         compressive_n,
+        blades_fit=True,
+        deepest_blade_m=None,
+        emergency_stop=False,
+        conveyor_stopped=False,
+        arm_reset=False,
     ) -> str:
-        if self.state == "failed":
+        physical_blades = self.config.get("geometry") == "cn3"
+        if self.state in {"failed", "done"}:
+            return self.state
+        if self.state == "release":
+            if emergency_stop or not (blades_fit and geometric_success(tip_depth_m, radial_m, tilt_rad, self.config)):
+                self.outcome = "failed"
+                self.reason = "conveyor_emergency_stop" if emergency_stop else "seating_lost_before_release"
+                self._set("retreat", self.reason)
+                return self.state
+            self.release_elapsed += self.dt
+            if self.release_elapsed + 1e-10 >= float(self.config["insertion"].get("gripper_open_s", .25)):
+                self._set("retreat", "gripper_open_plug_retained")
+            return self.state
+        if self.state == "reset":
+            if arm_reset:
+                self._set("done", "start_joints_reached")
             return self.state
         if self.state == "retreat":
-            self._retreat_left -= self.dt
-            if self._retreat_left <= 0:
-                self._set("failed", self.reason or "retreat_complete")
+            if physical_blades:
+                clearance = self.config["insertion"]["withdraw_clearance_m"]
+                if self.outcome == "success":
+                    clearance = self.config["insertion"].get("reset_clearance_m", .018)
+                if deepest_blade_m <= -float(clearance) and (not emergency_stop or conveyor_stopped):
+                    next_state = "reset" if self.outcome == "success" else "failed"
+                    self._set(next_state, "withdrawal_complete")
+            else:
+                self._retreat_left -= self.dt
+                if self._retreat_left <= 0:
+                    self._set("failed", self.reason or "retreat_complete")
+            return self.state
+        if emergency_stop:
+            self.outcome = "failed"
+            self.reason = "conveyor_emergency_stop"
+            self._set("retreat", self.reason)
             return self.state
         if self.mode == "follow_only":
             return self.state
 
-        if geometric_success(tip_depth_m, radial_m, tilt_rad, self.config):
+        if blades_fit and geometric_success(tip_depth_m, radial_m, tilt_rad, self.config):
             self._hold += self.dt
             if self.state != "success":
                 self._set("hold", "depth_and_radial_inside_limits")
             if self._hold >= float(self.config["success"]["hold_s"]):
                 self.outcome = "success"
                 self.reason = "depth_radial_and_hold"
-                self._set("success", self.reason)
+                self._set("release" if physical_blades else "success", self.reason)
+                return self.state
         else:
             self._hold = 0.0
             if self.state == "hold":
@@ -87,7 +122,12 @@ class TrialJudge:
         if self.state == "success":
             return self.state
 
-        if face_block(tip_depth_m, radial_m, compressive_n, self.config):
+        blocked = face_block(tip_depth_m, radial_m, compressive_n, self.config)
+        if physical_blades:
+            blocked = not blades_fit and tip_depth_m < 0.001 and (
+                compressive_n >= float(self.config["success"]["face_force_n"])
+            )
+        if blocked:
             self._blocked += self.dt
         else:
             self._blocked = 0.0
@@ -113,9 +153,14 @@ class TrialJudge:
         return self.state
 
     def finish(self):
-        if self.mode == "follow_only":
+        if self.mode == "follow_only" and self.outcome is None:
             self.outcome = "tracking_completed"
             self.reason = "follow_only"
+        elif self.config.get("geometry") == "cn3" and self.state in {"release", "retreat", "reset"}:
+            self.outcome = "failed"
+            if self.reason == "depth_radial_and_hold":
+                self.reason = "withdrawal_not_completed"
+            self._set("failed", "withdrawal_not_completed")
         elif self.outcome is None:
             self.outcome = "failed"
             self.reason = "insertion_depth_not_reached"
@@ -132,5 +177,10 @@ class TrialJudge:
                 row["radial_error_m"],
                 row["tilt_rad"],
                 row["compressive_axial_force_n"],
+                row.get("blades_fit", True),
+                row.get("deepest_blade_m"),
+                row.get("conveyor_emergency_active", False),
+                row.get("conveyor_stopped", False),
+                row.get("arm_reset", False),
             )
         return self.finish()

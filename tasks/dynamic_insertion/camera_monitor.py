@@ -29,6 +29,11 @@ class CameraMonitor:
         self.status = tk.Label(self.window, pady=6)
         self.status.grid(row=2, column=0, columnspan=2)
         self.start = None
+        self.task_state = "synchronize"
+        self.line_speed_m_s = 0.0
+        self.reachability = None
+        self.reachability_visible = False
+        self.reachability_toggle = Event()
         self.has_housing = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_GEOM, "d405_housing") >= 0
         self.data = data
         self.focus = focus
@@ -44,6 +49,21 @@ class CameraMonitor:
     def _viewer_key(self, key):
         if key == ord("C") and self.has_housing:
             self.view_request.set()
+        if key == ord("K") and self.reachability is not None:
+            self.reachability_toggle.set()
+
+    def set_reachability(self, report):
+        self.reachability = report
+        self.reachability_visible = True
+        self._draw_reachability()
+
+    def _draw_reachability(self):
+        from tasks.dynamic_insertion.rwa_overlay import draw_points
+
+        with self.viewer.lock():
+            scene = self.viewer.user_scn
+            if scene is not None:
+                draw_points(scene, self.reachability if self.reachability_visible else None)
 
     def _set_view(self):
         with self.viewer.lock():
@@ -60,6 +80,10 @@ class CameraMonitor:
 
     def _sync_viewer(self):
         if self.viewer.is_running():
+            if self.reachability_toggle.is_set():
+                self.reachability_toggle.clear()
+                self.reachability_visible = not self.reachability_visible
+                self._draw_reachability()
             if self.view_request.is_set():
                 self.view_request.clear()
                 self.camera_closeup = not self.camera_closeup
@@ -107,7 +131,10 @@ class CameraMonitor:
         channels[~valid] = 0
         self._display(self.rgb_panel, rgb_view)
         self._display(self.depth_panel, self.image.fromarray(channels.astype(np.uint8)))
-        self.status.configure(text=f"t = {stamp:.3f} s  ·  {reason}")
+        label = f"t = {stamp:.3f} s  ·  {self.task_state}  ·  line {self.line_speed_m_s*60:.2f} m/min  ·  {reason}"
+        if self.reachability is not None:
+            label += f"  ·  K: RWA {self.reachability['poses_found']}/{self.reachability['pose_count']}"
+        self.status.configure(text=label)
         self.window.update()
 
     def finish(self):

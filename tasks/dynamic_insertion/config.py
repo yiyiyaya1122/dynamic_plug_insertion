@@ -6,10 +6,11 @@ import json
 from pathlib import Path
 
 import yaml
+from scipy.spatial.transform import Rotation
 
 ROOT = Path(__file__).resolve().parents[2]
 STATION_PATH = ROOT / "workcells/washer_line/station.json"
-GEOMETRY_PATH = ROOT / "workcells/washer_line/pin_socket.json"
+GEOMETRY_PATH = ROOT / "workcells/washer_line/cn3_socket.json"
 CAMERAS_PATH = ROOT / "workcells/washer_line/cameras.yaml"
 ORIENTATION_PATH = ROOT / "rwa/examples/washer_line.yaml"
 ROBOT_XML = ROOT / "robot_models/flexiv_rizon4/flexiv_rizon4.xml"
@@ -28,6 +29,9 @@ def load_scenario(path) -> dict:
     station = json.loads(STATION_PATH.read_text())
     geometry = json.loads(GEOMETRY_PATH.read_text())
     orientation = yaml.safe_load(ORIENTATION_PATH.read_text())["quaternion_xyzw"]
+    if tilt := scenario.get("tcp_alignment_tilt_deg", 0.0):
+        orientation = (Rotation.from_euler("y", tilt, degrees=True) * Rotation.from_quat(orientation)).as_quat().tolist()
+
     if scenario["controller"] not in CONTROLLERS:
         raise ValueError(f"Unsupported controller: {scenario['controller']}")
     if scenario["mode"] not in MODES:
@@ -40,14 +44,8 @@ def load_scenario(path) -> dict:
     if scene not in SCENES:
         raise ValueError(f"Unsupported scene: {scene}")
     resolved = {
-        **{key: geometry[key] for key in (
-            "pin_radius_m", "pin_length_m", "nose", "nose_radius_m", "bore_depth_m",
-            "face_thickness_m", "outer_radius_m", "bore_segments", "insertion_axis_world",
-            "conveyor_axis_world",
-        )},
-        "radial_clearance_m": scenario.get("radial_clearance_m", geometry["radial_clearance_m"]),
-        "chamfer_radial_m": scenario.get("chamfer_radial_m", geometry["chamfer_radial_m"]),
-        "friction": scenario.get("friction", geometry["friction"]),
+        **geometry,
+        "nose_radius_m": 0.0,  # compatibility with the archived depth field
         "panel_x_m": station["panel_x_m"],
         "panel_z_m": station["panel_z_m"],
         "tool_z_m": station["tool_z_m"],
@@ -138,6 +136,10 @@ def _attach_vision(config: dict, overrides: dict):
         feature.update(profile)
         feature.update(socket_type=socket_type, face_offset_m=profile["offset_in_socket_m"])
     feature.update(requested)
+    if config.get("geometry") == "cn3":
+        feature["face_offset_m"] = [0.0, 0.0, 0.0]
+        if method != "panel_patch":
+            feature["offset_in_socket_m"] = [0.0, 0.0, 0.0]
     feature["patch_offset_m"] = patch["offset_in_socket_m"]
     if method == "panel_patch":
         feature["offset_in_socket_m"] = requested.get("patch_offset_m",patch["offset_in_socket_m"])

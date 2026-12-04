@@ -149,3 +149,32 @@ insert -m analysis.dynamic_insertion.web_export results/dynamic_insertion/<运�
 ```
 
 导出的运行出现在整线网页的「MuJoCo 运行」列表。网页的播放、暂停和拖动只改变观看进度。
+
+腕部相机 cam0 当前使用仿真观察位姿，装在法兰上，光轴沿法兰 +Z，以便看见测速色块。2026-11-24 的实测 `T_tcp_camera` 仍留在 `workcells/washer_line/calibration/cam0_d405/`，该位姿在 55 mm 跟随间隙下看不到色块。同一套估计器和插入策略用于仿真、录像回放和 ROS 2 影子输出。
+
+```bash
+insert -m tasks.dynamic_insertion --demo follow --observation-source encoder
+insert -m tasks.dynamic_insertion --demo follow --observation-source vision_shadow
+insert -m tasks.dynamic_insertion --demo follow --observation-source vision
+insert -m tasks.dynamic_insertion --demo moving --observation-source vision
+insert -m tasks.dynamic_insertion --demo follow --observation-source vision --camera-id cam_fixed
+insert -m tasks.dynamic_insertion.replay_vision recording.npz --camera-json camera.json
+insert -m tasks.dynamic_insertion.ros2_shadow
+```
+
+### 三孔插座的视觉测速
+
+在仓库根目录激活 `dynamic_plug_insertion` 环境。无显示器时使用 `MUJOCO_GL=egl`。
+
+```bash
+export MUJOCO_GL=egl
+python -m tasks.dynamic_insertion --scenario scenarios/dynamic_insertion/cn3_follow.yaml
+python -m tasks.dynamic_insertion --scenario scenarios/dynamic_insertion/cn3_follow.yaml --feature-method holes_s3 --strict-model
+python -m benchmarks.dynamic_insertion.socket_speed --speed 0.012
+```
+
+`cn3_follow` 默认依据三孔的形状和排列定位，利用孔边亮面拟合深度，在 base 坐标系估计 Y 向速度。相机参数及其来源见 `workcells/washer_line/cameras.yaml`。三孔面板用于视觉跟随，接触演示使用原圆销孔几何。
+
+`holes_s3` 通过独立的 `keypoint_detection` 环境复用相邻 `task_handle` 仓库的 S3 权重及预处理、解码和 NMS。检测框限制三孔搜索范围，S_left/S_right 用于置信度检查。默认允许模型未检出时回退到孔形检测。严格模式将模型未检出计为无效观测。多插座画面可通过归一化的 `vision.feature.search_roi_xyxy` 选择目标区域。
+
+测速基准以同一编码器控制轨迹对比三孔几何、严格 S3、绿色特征和编码器。结果写入 `results/socket_speed/<批次>/comparison.json`。逐帧检测来源见 `streams.npz` 中的 `vision_feature_reason`。新增插座类型时，在相机配置注册对应参数，并在 `SOCKET_LAYOUTS` 注册孔位排列。仿真使用新面板时还需提供其渲染几何。

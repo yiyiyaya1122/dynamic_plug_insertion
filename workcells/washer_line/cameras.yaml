@@ -1,0 +1,68 @@
+# cam0 uses a simulation view pose so the socket face patch stays in frame.
+# The measured eye-in-hand T_tcp_camera is stored at
+# calibration/cam0_d405/20261124_132746_578392_eye-in-hand_ros_tcp/.
+# That pose is 124 mm off the TCP axis and does not see the patch at the 55 mm follow gap.
+# fx, fy, cx, cy are also a simulation assumption; that hand-eye file has no camera matrix.
+cameras:
+  cam0:
+    camera_id: cam0
+    model: realsense_d405
+    mount: wrist
+    parent_frame: flange
+    parent_body: link7
+    rate_hz: 30
+    width: 160
+    height: 120
+    intrinsics_source: simulation_assumption
+    extrinsics_source: simulation_assumption
+    fx: 95.0
+    fy: 95.0
+    cx: 80.0
+    cy: 60.0
+    depth_unit_m: 1.0
+    depth_min_m: 0.07
+    depth_max_m: 0.6
+    # T_flange_camera_optical. Optical +Z looks along flange +Z. xyzw.
+    xyz_m: [0.08, 0.0, 0.02]
+    quaternion_xyzw: [0.0, 0.0, 0.0, 1.0]
+  cam_fixed:
+    camera_id: cam_fixed
+    model: sim_pinhole
+    mount: fixed
+    parent_frame: world
+    parent_body: world
+    rate_hz: 30
+    width: 160
+    height: 120
+    intrinsics_source: simulation_assumption
+    fx: 95.0
+    fy: 95.0
+    cx: 80.0
+    cy: 60.0
+    depth_unit_m: 1.0
+    depth_min_m: 0.07
+    depth_max_m: 1.2
+    # Optical +Z along world +X, optical +Y along world -Z.
+    xyz_m: [0.45, -0.45, 0.70]
+    quaternion_xyzw: [0.831149, -0.220724, 0.130994, -0.493268]
+feature:
+  # Green face patch, rigid to the socket, offset from the bore so depth is the face.
+  color_rgb: [70, 250, 90]
+  color_tolerance: 80
+  min_pixels: 8
+  search_radius_px: 40
+  depth_window_px: 2
+  # Feature origin in the socket mouth frame, metres. Hole center is the mouth origin.
+  offset_in_socket_m: [-0.003, 0.014, 0.0]
+  size_m: [0.0015, 0.008, 0.008]
+estimator:
+  window_s: 0.2
+  max_prediction_s: 0.08
+  max_age_s: 0.15
+  min_samples: 3
+
+# Visual face mounted alongside the contact bore; coordinates in socket axes (m).
+socket_profiles:
+  cn3:
+    offset_in_socket_m: [-0.004, 0.044, 0.0]
+    allow_full_frame: true

@@ -10,12 +10,14 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 STATION_PATH = ROOT / "workcells/washer_line/station.json"
 GEOMETRY_PATH = ROOT / "workcells/washer_line/pin_socket.json"
+CAMERAS_PATH = ROOT / "workcells/washer_line/cameras.yaml"
 ORIENTATION_PATH = ROOT / "rwa/examples/washer_line.yaml"
 ROBOT_XML = ROOT / "robot_models/flexiv_rizon4/flexiv_rizon4.xml"
 
 CONTROLLERS = {"pid", "pid_velocity_feedforward"}
 MODES = {"insert", "follow_only"}
 SCENES = {"insertion_bench", "station"}
+OBSERVATION_SOURCES = {"encoder", "vision_shadow", "vision"}
 
 
 def load_scenario(path) -> dict:
@@ -99,6 +101,9 @@ def load_scenario(path) -> dict:
     }[resolved["controller"]]
     line = scenario.get("line", {})
     conveyor_speed = float(resolved["conveyor"].get("speed_m_s", 0.0))
+    resolved["observation_source"] = scenario.get("observation_source", "encoder")
+    if resolved["observation_source"] not in OBSERVATION_SOURCES:
+        raise ValueError(f"Unsupported observation source: {resolved['observation_source']}")
     resolved["line"] = {
         "washer_speed_m_s": float(line.get("washer_speed_m_s", conveyor_speed)),
         "washer_phase_m": float(line.get("washer_phase_m", resolved["start_y_m"])),
@@ -106,7 +111,48 @@ def load_scenario(path) -> dict:
         "active_panel": "physical_mouth",
         "panel_swing": "visual_only",
     }
+    if resolved["observation_source"] != "encoder":
+        _attach_vision(resolved, scenario.get("vision", {}))
     return resolved
+
+
+def _attach_vision(config: dict, overrides: dict):
+    catalog = yaml.safe_load(CAMERAS_PATH.read_text())
+    camera_id = overrides.get("camera_id", "cam0")
+    cameras = catalog["cameras"]
+    if camera_id not in cameras:
+        raise ValueError(f"Unknown camera_id: {camera_id}")
+    selected = dict(cameras[camera_id])
+    selected.update({key: overrides[key] for key in overrides if key in selected})
+    config["cameras"] = [selected]
+    patch = dict(catalog["feature"])
+    requested = overrides.get("feature", {})
+    method = requested.get("method", "panel_patch")
+    feature = dict(patch)
+    if method in {"holes_geometry", "holes_s3"} or requested.get("socket_type"):
+        socket_type = requested.get("socket_type", "cn3")
+        profiles = catalog.get("socket_profiles", {})
+        if socket_type not in profiles:
+            raise ValueError(f"Unsupported socket type: {socket_type}")
+        profile = profiles[socket_type]
+        feature.update(profile)
+        feature.update(socket_type=socket_type, face_offset_m=profile["offset_in_socket_m"])
+    feature.update(requested)
+    feature["patch_offset_m"] = patch["offset_in_socket_m"]
+    if method == "panel_patch":
+        feature["offset_in_socket_m"] = requested.get("patch_offset_m",patch["offset_in_socket_m"])
+    estimator = dict(catalog["estimator"])
+    estimator.update(overrides.get("estimator", {}))
+    config["vision_feature"] = feature
+    config["vision"] = {
+        "camera_id": camera_id,
+        "feature": feature,
+        "estimator": estimator,
+        "position_axes": overrides.get("position_axes", {"x": "workcell", "y": "camera", "z": "workcell"}),
+        "velocity_axes": overrides.get("velocity_axes", {"x": "zero", "y": "camera", "z": "zero"}),
+        "delivery_delay_s": float(overrides.get("delivery_delay_s", 0.0)),
+    }
+    config["sources"]["cameras"] = str(CAMERAS_PATH.relative_to(ROOT))
 
 
 def apply_scene(config: dict, scene: str) -> dict:
@@ -116,4 +162,36 @@ def apply_scene(config: dict, scene: str) -> dict:
     config["show_line"] = scene == "station"
     config["backend"] = "mujoco"
     config["execution"] = "mujoco_task"
+    return config
+
+
+def apply_observation_source(
+    config: dict, source: str, camera_id: str | None = None, *,
+    feature_method: str | None = None, strict_model: bool = False,
+) -> dict:
+    if source not in OBSERVATION_SOURCES:
+        raise ValueError(f"Unsupported observation source: {source}")
+    config["observation_source"] = source
+    if source == "encoder":
+        config.pop("cameras", None)
+        config.pop("vision", None)
+        config.pop("vision_feature", None)
+        return config
+    overrides = dict(config.get("vision", {}))
+    if config.get("cameras") and camera_id in (None, overrides.get("camera_id")):
+        overrides.update(config["cameras"][0])
+    if config.get("cameras") and camera_id in (None, overrides.get("camera_id")):
+        overrides.update(config["cameras"][0])
+    if camera_id:
+        overrides["camera_id"] = camera_id
+    feature = dict(overrides.get("feature", {}))
+    if feature_method and feature_method != feature.get("method"):
+        feature["method"] = feature_method
+        feature.pop("offset_in_socket_m", None)
+    if strict_model:
+        if feature.get("method") != "holes_s3":
+            raise ValueError("Strict model mode requires holes_s3")
+        feature["allow_full_frame"] = False
+    overrides["feature"] = feature
+    _attach_vision(config, overrides)
     return config

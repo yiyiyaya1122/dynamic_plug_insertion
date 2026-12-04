@@ -23,7 +23,14 @@ def main(argv=None):
     parser.add_argument("--controller", choices=["pid", "pid_velocity_feedforward"])
     parser.add_argument("--repeats", type=int, default=1)
     parser.add_argument("--scene", choices=["insertion_bench", "station"], help="MuJoCo scene. Default is the scenario value, normally insertion_bench.")
+    parser.add_argument("--observation-source", choices=["encoder", "vision_shadow", "vision"])
+    parser.add_argument("--camera-id", default=None)
+    parser.add_argument("--feature-method", choices=["holes_s3", "holes_geometry", "panel_patch"])
+    parser.add_argument("--strict-model", action="store_true", help="Require a detected S3 socket ROI")
+    parser.add_argument("--show-camera", action="store_true", help="Display live RGB and metric depth for a vision run")
     args = parser.parse_args(argv)
+    if (args.demo == "compare" or args.repeats > 1) and (args.feature_method or args.strict_model or args.show_camera):
+        parser.error("Use a configured scenario for repeats or comparison")
     if args.demo is None and args.scenario is None:
         parser.error("Choose --demo or --scenario")
     path = DEMOS[args.demo] if args.demo else args.scenario
@@ -48,7 +55,11 @@ def main(argv=None):
             f"({summary['success_rate']:.2f}) — separate from single-run metrics"
         )
         return
-    result = run_scenario(path, args.output, args.seed, args.controller, scene=args.scene)
+    result = run_scenario(
+        path, args.output, args.seed, args.controller, scene=args.scene,
+        observation_source=args.observation_source, camera_id=args.camera_id,
+        feature_method=args.feature_method, strict_model=args.strict_model, show_camera=args.show_camera,
+    )
     metrics = result["metrics"]
     print(
         f"backend: {metrics['backend']}  execution: {metrics['execution']}  scene: {metrics['scene']}\n"

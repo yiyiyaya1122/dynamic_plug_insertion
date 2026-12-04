@@ -122,12 +122,46 @@ def build_scene(spec_source: str, geometry: dict, mount_xyz, start_y, mount_erro
         socket, "bore", hole, hole + 0.004, bore_start,
         float(geometry["bore_depth_m"]), segments, friction, mujoco,
     )
+    cameras = []
+    if geometry.get("cameras"):
+        from interfaces.vision import load_camera
+        from simulation.mujoco.cameras import add_cameras
+
+        cameras = [load_camera(item) for item in geometry["cameras"]]
+        add_cameras(
+            spec,
+            cameras,
+            geometry.get("vision_feature"),
+            mujoco,
+        )
+    cn3_follow = geometry.get("mode") == "follow_only" and (
+        geometry.get("vision_feature", {}).get("socket_type") == "cn3"
+    )
     if with_line:
         from simulation.mujoco.line_scene import add_line
 
-        add_line(spec, mujoco)
+        add_line(spec, mujoco, task_scene=True)
+        if cn3_follow:
+            from simulation.mujoco.line_scene import _add_free_cord, _box, add_task_socket_panel, add_tool_visuals
+
+            add_tool_visuals(spec, link7, mujoco, cameras[0] if cameras else None)
+            _add_free_cord(spec, mujoco)
+            _box(plug, "held_plug_shell", [0.018, 0.017, 0.016], [0, 0, -0.033],
+                 [0.89, 0.72, 0.29, 1], mujoco)
+            for index, (u, v, angle) in enumerate(((0, .013, 0), (-.010, -.006, -27.5), (.010, -.006, 27.5))):
+                pin = _box(plug, f"held_plug_blade_{index}", [0.0015, 0.003, 0.009],
+                           [u, v, -0.009], [0.73, 0.63, 0.44, 1], mujoco)
+                tilt = np.radians(angle) / 2
+                pin.quat = [np.cos(tilt), 0, 0, np.sin(tilt)]
+            face = np.asarray(geometry["vision_feature"]["face_offset_m"], dtype=float)
+            add_task_socket_panel(socket, face, mujoco)
     for geom in spec.geoms:
         name = geom.name or ""
+        if cn3_follow and (
+            name in {"pin_shank", "pin_nose"}
+            or name.startswith(("face_", "bore_", "chamfer_", "panel_0_"))
+        ):
+            geom.rgba[3] = 0
         if name not in {"pin_shank", "pin_nose"} and not name.startswith(("face_", "bore_", "chamfer_")):
             geom.contype = 0
             geom.conaffinity = 0

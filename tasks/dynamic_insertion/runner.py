@@ -102,6 +102,14 @@ def _row(time_s, state, truth, observation, command, joint_command, joint_veloci
         "observed_tip_depth_m": float(np.dot(observation["tcp_position_m"], insertion_axis) - config["panel_x_m"]),
         "observed_compressive_n": max(0.0, -observed_axial),
         "arm_q_rad": np.asarray(truth["arm_q_rad"], dtype=float).tolist(),
+        "vision_velocity_m_s": float((observation.get("vision") or {}).get("velocity_m_s") or 0.0),
+        "vision_position_m": float((observation.get("vision") or {}).get("position_m") or 0.0),
+        "vision_valid": 1.0 if (observation.get("vision") or {}).get("valid") else 0.0,
+        "vision_age_s": float((observation.get("vision") or {}).get("age_s") or 0.0),
+        "vision_latency_s": float((observation.get("vision") or {}).get("latency_s") or 0.0),
+        "vision_feature_reason": str((observation.get("vision") or {}).get("feature_reason") or ""),
+        "vision_reason": str((observation.get("vision") or {}).get("reason") or ""),
+        "vision_capture_time_s": float((observation.get("vision") or {}).get("capture_time_s") or 0.0),
     }
 
 
@@ -126,9 +134,14 @@ def run_trial(config: dict, output_dir: Path, on_frame=None, frame_period_s: flo
     plant.reset(solution["q"])
     line_view = None
     if config.get("show_line"):
-        from simulation.mujoco.line_scene import bind_line_view, update_task_line
+        from simulation.mujoco.line_scene import bind_line_view, update_task_cord, update_task_line
 
         line_view = bind_line_view(plant.model, plant.mujoco)
+    vision_loop = None
+    if config.get("observation_source") in {"vision", "vision_shadow"}:
+        from tasks.dynamic_insertion.vision_loop import VisionLoop
+
+        vision_loop = VisionLoop(plant, config)
     policy = InsertionPolicy(config)
     reference = ConveyorReference(config["conveyor"]["mode"], config["conveyor"].get("speed_m_s", 0.0))
     judge = TrialJudge(config)
@@ -137,6 +150,12 @@ def run_trial(config: dict, output_dir: Path, on_frame=None, frame_period_s: flo
     dt = float(config["control_period_s"])
     steps = int(round(float(config["duration_s"]) / dt))
     truth = plant.truth()
+    if line_view is not None:
+        phase, speed = config["line"]["washer_phase_m"], config["line"]["washer_speed_m_s"]
+        update_task_line(line_view, plant.data, truth["socket_position_m"], 0.0, phase, speed)
+        update_task_cord(plant.model, plant.data, 0.0, phase, speed,
+                         truth["tcp_position_m"], truth["flange_rotation"], plant.mujoco)
+        plant.mujoco.mj_kinematics(plant.model, plant.data)
     flange_tcp = truth["flange_position_m"] + truth["flange_rotation"] @ np.array([0.0, 0.0, config["tool_z_m"]])
     if not np.allclose(flange_tcp, truth["tcp_position_m"], atol=1e-8):
         raise RuntimeError("Flange to TCP offset was not applied exactly once")
@@ -148,10 +167,17 @@ def run_trial(config: dict, output_dir: Path, on_frame=None, frame_period_s: flo
     for step in range(steps + 1):
         time_s = step * dt
         observation = _observe(truth, time_s, rng, config, axial_reference, insertion_axis)
+        if vision_loop is not None:
+            from tasks.dynamic_insertion.vision_obs import merge_vision_observation
+
+            observation = merge_vision_observation(observation, vision_loop.poll(truth, time_s), config)
         observed_delta = observation["socket_position_m"] - observation["tcp_position_m"]
         observed_axial = float(np.dot(observed_delta, insertion_axis))
+        observed_lateral = float(np.linalg.norm(observed_delta - observed_axial * insertion_axis))
+        if config.get("observation_source") == "vision" and not observation.get("alignment_from_vision", False):
+            observed_lateral = 1.0
         state = judge.update(
-            float(np.linalg.norm(observed_delta - observed_axial * insertion_axis)),
+            observed_lateral,
             float(np.dot(observation["tcp_position_m"], insertion_axis) - config["panel_x_m"]),
             max(0.0, -float(np.dot(observation["wrench_world_n"], insertion_axis))),
             *_truth_progress(truth, insertion_axis),
@@ -191,8 +217,13 @@ def run_trial(config: dict, output_dir: Path, on_frame=None, frame_period_s: flo
         if line_view is not None:
             update_task_line(
                 line_view, plant.data, truth["socket_position_m"], (step + 1) * dt,
-                config["line"]["washer_phase_m"], config["line"]["washer_speed_m_s"],
+                phase, speed,
             )
+            update_task_cord(plant.model, plant.data, (step + 1) * dt, phase, speed,
+                             truth["tcp_position_m"], truth["flange_rotation"], plant.mujoco)
+    if vision_loop is not None:
+        vision_loop.close()
+        vision_loop.save_images(output_dir / "camera")
     outcome, reason = judge.finish()
     if judge.state != previous:
         transitions.append(
@@ -249,6 +280,11 @@ def run_trial(config: dict, output_dir: Path, on_frame=None, frame_period_s: flo
             ["washer bodies", "background panels", "socket-type pads", "rails", "floor"]
             if config.get("show_line") else []
         ),
+        "observation_source": config.get("observation_source", "encoder"),
+        "vision_axes": (config.get("vision") or {}).get("position_axes"),
+        "camera": (config.get("cameras") or [None])[0],
+        "online_judge_inputs": "timestamped socket observation and measured wrench; stale vision cannot open the sync gate",
+        "sim_score_inputs": "MuJoCo mouth pose, tip depth, radial error, and contact wrench",
         "physical_socket": "socket_carriage slide joint; the scored mouth site is on this body",
         "active_panel": "station scene locks panel 0 to the physical mouth and does not swing it",
         "line": config.get("line"),
@@ -260,6 +296,9 @@ def run_trial(config: dict, output_dir: Path, on_frame=None, frame_period_s: flo
     write_json(output_dir / "metrics.json", metrics)
     plot_run(arrays, config, output_dir / "plot.png", f"{config['name']} {config['controller']} {outcome}")
     (output_dir / "scene.xml").write_text(plant.spec.to_xml())
+    if vision_loop is not None and vision_loop.monitor is not None:
+        print(f"Camera results: {output_dir / 'camera'}", flush=True)
+        vision_loop.monitor.finish()
     return {"output": str(output_dir), "metrics": metrics, "metadata": metadata, "arrays": arrays, "config": config}
 
 
@@ -271,12 +310,24 @@ def _truth_progress(truth, insertion_axis):
     return depth, radial, _tilt(truth["tcp_rotation"], insertion_axis), max(0.0, -axial)
 
 
-def run_scenario(path, output_dir=None, seed=None, controller=None, scene=None) -> dict:
-    from tasks.dynamic_insertion.config import apply_scene
+def run_scenario(path, output_dir=None, seed=None, controller=None, scene=None,
+                 observation_source=None, camera_id=None, feature_method=None, strict_model=False, show_camera=False) -> dict:
+    from tasks.dynamic_insertion.config import apply_observation_source, apply_scene
 
     config = load_scenario(path)
     if scene is not None:
         apply_scene(config, scene)
+    if observation_source or camera_id or feature_method or strict_model:
+        source = observation_source or config["observation_source"]
+        if source == "encoder" and (camera_id or feature_method or strict_model):
+            raise ValueError("Select vision or vision_shadow to configure visual detection")
+        apply_observation_source(
+            config, source, camera_id, feature_method=feature_method, strict_model=strict_model,
+        )
+    if show_camera:
+        if config["observation_source"] == "encoder":
+            raise ValueError("--show-camera requires vision or vision_shadow")
+        config["vision"]["show_camera"] = True
     if seed is not None:
         config["seed"] = int(seed)
     if controller is not None:

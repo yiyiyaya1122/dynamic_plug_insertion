@@ -1,0 +1,786 @@
+{
+  "robot_reference_mode": "tcp",
+  "run_id": "20261124_132746_578392_eye-in-hand_ros_tcp",
+  "generated_at": "2026-11-24T13:37:51",
+  "calibration_mode": "eye-in-hand",
+  "calibration_mode_label": "眼在手上",
+  "camera_type": "ros",
+  "camera_type_label": "cam0 D405 (ROS2)",
+  "requested_camera_type": "ros",
+  "camera_detection": "手动指定相机：cam0 D405 (ROS2)",
+  "camera_optical_frame": "cam_0_color_optical_frame",
+  "robot_pose_topic": "/robot/feedback_arm_tcp",
+  "transform_note": "T_tcp_camera uses the configured feedback TCP, not necessarily the flange. T_flange_camera = T_flange_tcp @ T_tcp_camera.",
+  "result_transform": "T_tcp_camera",
+  "sample_count": 19,
+  "sample_count_total": 19,
+  "used_sample_ids": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18
+  ],
+  "rejected_samples": [],
+  "recommended_method": "TSAI",
+  "methods": {
+    "TSAI": {
+      "T_tcp_camera": [
+        [
+          0.999438692356984,
+          -0.03206047021674706,
+          -0.009717328297575305,
+          -0.0035684086617402797
+        ],
+        [
+          0.03201025179870736,
+          0.9994735932277197,
+          -0.005280172369744277,
+          -0.12426078686860119
+        ],
+        [
+          0.009881497839150467,
+          0.0049661544430206084,
+          0.9999388447852713,
+          -0.02374643003044774
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "T_camera_tcp": [
+        [
+          0.999438692356984,
+          0.03201025179870736,
+          0.009881497839150467,
+          0.0077786750600878805
+        ],
+        [
+          -0.03206047021674706,
+          0.9994735932277197,
+          0.0049661544430206084,
+          0.12419889872824537
+        ],
+        [
+          -0.009717328297575305,
+          -0.005280172369744277,
+          0.9999388447852713,
+          0.023054184040487875
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "T_tcp_camera_pose": {
+        "translation_m": [
+          -0.0035684086617402797,
+          -0.12426078686860119,
+          -0.02374643003044774
+        ],
+        "translation_mm": [
+          -3.5684086617402797,
+          -124.26078686860119,
+          -23.74643003044774
+        ],
+        "quaternion_xyzw": [
+          0.002561949647881162,
+          -0.004900410326295227,
+          0.016019981277826507,
+          0.9998563809830359
+        ]
+      },
+      "calibration_mode": "eye-in-hand",
+      "camera_optical_frame": "cam_0_color_optical_frame",
+      "robot_pose_topic": "/robot/feedback_arm_tcp",
+      "transform_note": "T_tcp_camera uses the configured feedback TCP, not necessarily the flange. T_flange_camera = T_flange_tcp @ T_tcp_camera.",
+      "result_transform": "T_tcp_camera",
+      "validation": {
+        "translation_error_mm": {
+          "mean": 2.244695351238947,
+          "max": 4.511440359080227,
+          "std": 0.9083644275808123
+        },
+        "rotation_error_deg": {
+          "mean": 0.532081142399384,
+          "max": 0.8933985197796208,
+          "std": 0.22095722498734502
+        },
+        "per_sample": [
+          {
+            "sample_id": 0,
+            "translation_error_mm": 3.2792061083937822,
+            "rotation_error_deg": 0.6326495990307116
+          },
+          {
+            "sample_id": 1,
+            "translation_error_mm": 1.5019368003895415,
+            "rotation_error_deg": 0.07304801852433351
+          },
+          {
+            "sample_id": 2,
+            "translation_error_mm": 1.6721876112463778,
+            "rotation_error_deg": 0.8082928953443997
+          },
+          {
+            "sample_id": 3,
+            "translation_error_mm": 1.9523854211406655,
+            "rotation_error_deg": 0.4027725174016186
+          },
+          {
+            "sample_id": 4,
+            "translation_error_mm": 2.1503281060323736,
+            "rotation_error_deg": 0.33478936628576506
+          },
+          {
+            "sample_id": 5,
+            "translation_error_mm": 2.1348588412263445,
+            "rotation_error_deg": 0.6148727114798596
+          },
+          {
+            "sample_id": 6,
+            "translation_error_mm": 2.234883257194403,
+            "rotation_error_deg": 0.3110500456519959
+          },
+          {
+            "sample_id": 7,
+            "translation_error_mm": 2.116110073955238,
+            "rotation_error_deg": 0.65191432488863
+          },
+          {
+            "sample_id": 8,
+            "translation_error_mm": 3.3114907028818874,
+            "rotation_error_deg": 0.8855435985882532
+          },
+          {
+            "sample_id": 9,
+            "translation_error_mm": 4.511440359080227,
+            "rotation_error_deg": 0.8005783754103105
+          },
+          {
+            "sample_id": 10,
+            "translation_error_mm": 1.4925701790330714,
+            "rotation_error_deg": 0.2772638592359461
+          },
+          {
+            "sample_id": 11,
+            "translation_error_mm": 2.9614920203571984,
+            "rotation_error_deg": 0.344592447727522
+          },
+          {
+            "sample_id": 12,
+            "translation_error_mm": 2.4793597010199147,
+            "rotation_error_deg": 0.3471349908132531
+          },
+          {
+            "sample_id": 13,
+            "translation_error_mm": 1.0052030512254637,
+            "rotation_error_deg": 0.49507425594304344
+          },
+          {
+            "sample_id": 14,
+            "translation_error_mm": 2.0969869538767574,
+            "rotation_error_deg": 0.5075393069542861
+          },
+          {
+            "sample_id": 15,
+            "translation_error_mm": 3.4861562614915136,
+            "rotation_error_deg": 0.8933985197796208
+          },
+          {
+            "sample_id": 16,
+            "translation_error_mm": 0.9489259495182913,
+            "rotation_error_deg": 0.49901472644415257
+          },
+          {
+            "sample_id": 17,
+            "translation_error_mm": 2.2586754725585747,
+            "rotation_error_deg": 0.7292504682016847
+          },
+          {
+            "sample_id": 18,
+            "translation_error_mm": 1.0550148029183493,
+            "rotation_error_deg": 0.5007616778829092
+          }
+        ]
+      }
+    },
+    "PARK": {
+      "T_tcp_camera": [
+        [
+          0.9994311751912044,
+          -0.032308761389188465,
+          -0.009667988075319742,
+          -0.0035336345280367236
+        ],
+        [
+          0.03225750611204642,
+          0.9994649420279812,
+          -0.0054113726851248035,
+          -0.1242579187974594
+        ],
+        [
+          0.009837649890108834,
+          0.005096429377715944,
+          0.9999386216424665,
+          -0.023747830688609303
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "T_camera_tcp": [
+        [
+          0.9994311751912044,
+          0.03225750611204642,
+          0.009837649890108834,
+          0.007773497928095294
+        ],
+        [
+          -0.032308761389188465,
+          0.9994649420279812,
+          0.005096429377715944,
+          0.12419829539459587
+        ],
+        [
+          -0.009667988075319742,
+          -0.0054113726851248035,
+          0.9999386216424665,
+          0.023039804041596026
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "T_tcp_camera_pose": {
+        "translation_m": [
+          -0.0035336345280367236,
+          -0.1242579187974594,
+          -0.023747830688609303
+        ],
+        "translation_mm": [
+          -3.533634528036724,
+          -124.2579187974594,
+          -23.7478306886093
+        ],
+        "quaternion_xyzw": [
+          0.0026273332347500314,
+          -0.004877119932892781,
+          0.016143918531702384,
+          0.999854331748218
+        ]
+      },
+      "calibration_mode": "eye-in-hand",
+      "camera_optical_frame": "cam_0_color_optical_frame",
+      "robot_pose_topic": "/robot/feedback_arm_tcp",
+      "transform_note": "T_tcp_camera uses the configured feedback TCP, not necessarily the flange. T_flange_camera = T_flange_tcp @ T_tcp_camera.",
+      "result_transform": "T_tcp_camera",
+      "validation": {
+        "translation_error_mm": {
+          "mean": 2.2466291958638887,
+          "max": 4.5224318502501335,
+          "std": 0.9105853721802227
+        },
+        "rotation_error_deg": {
+          "mean": 0.5322565004789005,
+          "max": 0.8971335569931793,
+          "std": 0.22056602957019217
+        },
+        "per_sample": [
+          {
+            "sample_id": 0,
+            "translation_error_mm": 3.291509764623765,
+            "rotation_error_deg": 0.6322173843389675
+          },
+          {
+            "sample_id": 1,
+            "translation_error_mm": 1.5108444122322078,
+            "rotation_error_deg": 0.07469405924780474
+          },
+          {
+            "sample_id": 2,
+            "translation_error_mm": 1.6655308464957401,
+            "rotation_error_deg": 0.8080854146779056
+          },
+          {
+            "sample_id": 3,
+            "translation_error_mm": 1.969409044366763,
+            "rotation_error_deg": 0.40537602622035734
+          },
+          {
+            "sample_id": 4,
+            "translation_error_mm": 2.1466491406603376,
+            "rotation_error_deg": 0.3340323459304472
+          },
+          {
+            "sample_id": 5,
+            "translation_error_mm": 2.124857702715883,
+            "rotation_error_deg": 0.6129787293530494
+          },
+          {
+            "sample_id": 6,
+            "translation_error_mm": 2.2574448031930197,
+            "rotation_error_deg": 0.3108765458675998
+          },
+          {
+            "sample_id": 7,
+            "translation_error_mm": 2.110678511991675,
+            "rotation_error_deg": 0.6522472190816568
+          },
+          {
+            "sample_id": 8,
+            "translation_error_mm": 3.3022860589881207,
+            "rotation_error_deg": 0.884514528648365
+          },
+          {
+            "sample_id": 9,
+            "translation_error_mm": 4.5224318502501335,
+            "rotation_error_deg": 0.7970500385250242
+          },
+          {
+            "sample_id": 10,
+            "translation_error_mm": 1.5116133656732127,
+            "rotation_error_deg": 0.28011274963819704
+          },
+          {
+            "sample_id": 11,
+            "translation_error_mm": 2.965035031579073,
+            "rotation_error_deg": 0.3462090888871549
+          },
+          {
+            "sample_id": 12,
+            "translation_error_mm": 2.4778023854393436,
+            "rotation_error_deg": 0.3461081812272452
+          },
+          {
+            "sample_id": 13,
+            "translation_error_mm": 0.982898982058461,
+            "rotation_error_deg": 0.49408249837350593
+          },
+          {
+            "sample_id": 14,
+            "translation_error_mm": 2.0888816607105247,
+            "rotation_error_deg": 0.5095716474797637
+          },
+          {
+            "sample_id": 15,
+            "translation_error_mm": 3.4878487189827183,
+            "rotation_error_deg": 0.8971335569931793
+          },
+          {
+            "sample_id": 16,
+            "translation_error_mm": 0.970835027349949,
+            "rotation_error_deg": 0.4974180938098753
+          },
+          {
+            "sample_id": 17,
+            "translation_error_mm": 2.264813102301286,
+            "rotation_error_deg": 0.7301971941655226
+          },
+          {
+            "sample_id": 18,
+            "translation_error_mm": 1.0345843118016562,
+            "rotation_error_deg": 0.49996820663348845
+          }
+        ]
+      }
+    },
+    "HORAUD": {
+      "T_tcp_camera": [
+        [
+          0.9994359142203678,
+          -0.032147456452324856,
+          -0.009715678573492561,
+          -0.0035566559552153926
+        ],
+        [
+          0.03209722915750415,
+          0.9994707930533396,
+          -0.005282207279071256,
+          -0.12425992127962206
+        ],
+        [
+          0.009880346497376045,
+          0.00496738129946602,
+          0.9999388500684017,
+          -0.023745356232365376
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "T_camera_tcp": [
+        [
+          0.9994359142203678,
+          0.03209722915750415,
+          0.009880346497376045,
+          0.007777661211852864
+        ],
+        [
+          -0.032147456452324856,
+          0.9994707930533396,
+          0.00496738129946602,
+          0.12419777686215103
+        ],
+        [
+          -0.009715678573492561,
+          -0.005282207279071256,
+          0.9999388500684017,
+          0.023052982218718578
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "T_tcp_camera_pose": {
+        "translation_m": [
+          -0.0035566559552153926,
+          -0.12425992127962206,
+          -0.023745356232365376
+        ],
+        "translation_mm": [
+          -3.5566559552153927,
+          -124.25992127962206,
+          -23.745356232365374
+        ],
+        "quaternion_xyzw": [
+          0.0025627669922640003,
+          -0.0048997133735066275,
+          0.016063489616940724,
+          0.9998556842542464
+        ]
+      },
+      "calibration_mode": "eye-in-hand",
+      "camera_optical_frame": "cam_0_color_optical_frame",
+      "robot_pose_topic": "/robot/feedback_arm_tcp",
+      "transform_note": "T_tcp_camera uses the configured feedback TCP, not necessarily the flange. T_flange_camera = T_flange_tcp @ T_tcp_camera.",
+      "result_transform": "T_tcp_camera",
+      "validation": {
+        "translation_error_mm": {
+          "mean": 2.2458421605738184,
+          "max": 4.512249640667476,
+          "std": 0.9082518388308954
+        },
+        "rotation_error_deg": {
+          "mean": 0.5320900877809822,
+          "max": 0.8932426200555722,
+          "std": 0.2209353921778023
+        },
+        "per_sample": [
+          {
+            "sample_id": 0,
+            "translation_error_mm": 3.281997965311513,
+            "rotation_error_deg": 0.6325694859429396
+          },
+          {
+            "sample_id": 1,
+            "translation_error_mm": 1.503184340885558,
+            "rotation_error_deg": 0.07306020243896015
+          },
+          {
+            "sample_id": 2,
+            "translation_error_mm": 1.6747666759826292,
+            "rotation_error_deg": 0.8083696538691337
+          },
+          {
+            "sample_id": 3,
+            "translation_error_mm": 1.952798878148843,
+            "rotation_error_deg": 0.40279920684742354
+          },
+          {
+            "sample_id": 4,
+            "translation_error_mm": 2.1510628593036087,
+            "rotation_error_deg": 0.3348371201890702
+          },
+          {
+            "sample_id": 5,
+            "translation_error_mm": 2.1348870825385595,
+            "rotation_error_deg": 0.6146916555390218
+          },
+          {
+            "sample_id": 6,
+            "translation_error_mm": 2.234925303699319,
+            "rotation_error_deg": 0.3106914826971763
+          },
+          {
+            "sample_id": 7,
+            "translation_error_mm": 2.1173734760180953,
+            "rotation_error_deg": 0.6518054320268503
+          },
+          {
+            "sample_id": 8,
+            "translation_error_mm": 3.3123656336753133,
+            "rotation_error_deg": 0.8857558168968936
+          },
+          {
+            "sample_id": 9,
+            "translation_error_mm": 4.512249640667476,
+            "rotation_error_deg": 0.8006826864244544
+          },
+          {
+            "sample_id": 10,
+            "translation_error_mm": 1.49353278753042,
+            "rotation_error_deg": 0.2775518531617657
+          },
+          {
+            "sample_id": 11,
+            "translation_error_mm": 2.962430466540754,
+            "rotation_error_deg": 0.3449935821581219
+          },
+          {
+            "sample_id": 12,
+            "translation_error_mm": 2.481038292890325,
+            "rotation_error_deg": 0.3473046819020202
+          },
+          {
+            "sample_id": 13,
+            "translation_error_mm": 1.0051377043950527,
+            "rotation_error_deg": 0.4950367384018564
+          },
+          {
+            "sample_id": 14,
+            "translation_error_mm": 2.0985374926453257,
+            "rotation_error_deg": 0.5073808695270964
+          },
+          {
+            "sample_id": 15,
+            "translation_error_mm": 3.4854599632466527,
+            "rotation_error_deg": 0.8932426200555722
+          },
+          {
+            "sample_id": 16,
+            "translation_error_mm": 0.9506905404870633,
+            "rotation_error_deg": 0.4990349264678901
+          },
+          {
+            "sample_id": 17,
+            "translation_error_mm": 2.261918170988791,
+            "rotation_error_deg": 0.729195532189298
+          },
+          {
+            "sample_id": 18,
+            "translation_error_mm": 1.0566437759472447,
+            "rotation_error_deg": 0.5007081211031169
+          }
+        ]
+      }
+    },
+    "DANIILIDIS": {
+      "T_tcp_camera": [
+        [
+          0.9995320682464839,
+          -0.028988679683205995,
+          -0.009762222960508946,
+          -0.00376655999810537
+        ],
+        [
+          0.02893873002830824,
+          0.9995675592202863,
+          -0.005219622471795715,
+          -0.12370264919579764
+        ],
+        [
+          0.009909311341102315,
+          0.004934673709969475,
+          0.9999387253947719,
+          -0.02727435046358947
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "T_camera_tcp": [
+        [
+          0.9995320682464839,
+          0.02893873002830824,
+          0.009909311341102315,
+          0.007614865104314489
+        ],
+        [
+          -0.028988679683205995,
+          0.9995675592202863,
+          0.004934673709969475,
+          0.12367455754462328
+        ],
+        [
+          -0.009762222960508946,
+          -0.005219622471795715,
+          0.9999387253947719,
+          0.026590228112473278
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "T_tcp_camera_pose": {
+        "translation_m": [
+          -0.00376655999810537,
+          -0.12370264919579764,
+          -0.02727435046358947
+        ],
+        "translation_mm": [
+          -3.76655999810537,
+          -123.70264919579763,
+          -27.27435046358947
+        ],
+        "quaternion_xyzw": [
+          0.002538879252032167,
+          -0.004918474840598737,
+          0.01448359354581716,
+          0.999879786882096
+        ]
+      },
+      "calibration_mode": "eye-in-hand",
+      "camera_optical_frame": "cam_0_color_optical_frame",
+      "robot_pose_topic": "/robot/feedback_arm_tcp",
+      "transform_note": "T_tcp_camera uses the configured feedback TCP, not necessarily the flange. T_flange_camera = T_flange_tcp @ T_tcp_camera.",
+      "result_transform": "T_tcp_camera",
+      "validation": {
+        "translation_error_mm": {
+          "mean": 2.3645102330149945,
+          "max": 4.448017841797431,
+          "std": 0.9474540856619688
+        },
+        "rotation_error_deg": {
+          "mean": 0.5319088267064797,
+          "max": 0.89957879931669,
+          "std": 0.22175702923261448
+        },
+        "per_sample": [
+          {
+            "sample_id": 0,
+            "translation_error_mm": 3.621648833336416,
+            "rotation_error_deg": 0.6360501000956686
+          },
+          {
+            "sample_id": 1,
+            "translation_error_mm": 1.3689670713624522,
+            "rotation_error_deg": 0.07280829956965004
+          },
+          {
+            "sample_id": 2,
+            "translation_error_mm": 1.8824406720580964,
+            "rotation_error_deg": 0.8056404194878986
+          },
+          {
+            "sample_id": 3,
+            "translation_error_mm": 1.8431050113492222,
+            "rotation_error_deg": 0.40214002890739564
+          },
+          {
+            "sample_id": 4,
+            "translation_error_mm": 2.1992071436192586,
+            "rotation_error_deg": 0.33297021430803897
+          },
+          {
+            "sample_id": 5,
+            "translation_error_mm": 2.3027815340553714,
+            "rotation_error_deg": 0.6212466020644867
+          },
+          {
+            "sample_id": 6,
+            "translation_error_mm": 2.3173189377866783,
+            "rotation_error_deg": 0.32408636165047466
+          },
+          {
+            "sample_id": 7,
+            "translation_error_mm": 2.460592826699698,
+            "rotation_error_deg": 0.6560244770259054
+          },
+          {
+            "sample_id": 8,
+            "translation_error_mm": 3.561659736437163,
+            "rotation_error_deg": 0.8777402003576247
+          },
+          {
+            "sample_id": 9,
+            "translation_error_mm": 4.448017841797431,
+            "rotation_error_deg": 0.796163765784736
+          },
+          {
+            "sample_id": 10,
+            "translation_error_mm": 1.443462763951338,
+            "rotation_error_deg": 0.26748775077418274
+          },
+          {
+            "sample_id": 11,
+            "translation_error_mm": 3.0662427109005703,
+            "rotation_error_deg": 0.3305924907159555
+          },
+          {
+            "sample_id": 12,
+            "translation_error_mm": 2.7805026712302765,
+            "rotation_error_deg": 0.34117649342522455
+          },
+          {
+            "sample_id": 13,
+            "translation_error_mm": 1.573748154850076,
+            "rotation_error_deg": 0.4966350902050463
+          },
+          {
+            "sample_id": 14,
+            "translation_error_mm": 2.104432196669689,
+            "rotation_error_deg": 0.513630302149776
+          },
+          {
+            "sample_id": 15,
+            "translation_error_mm": 3.7012619251669814,
+            "rotation_error_deg": 0.89957879931669
+          },
+          {
+            "sample_id": 16,
+            "translation_error_mm": 0.6528347668015906,
+            "rotation_error_deg": 0.4981187092828499
+          },
+          {
+            "sample_id": 17,
+            "translation_error_mm": 2.346228517427017,
+            "rotation_error_deg": 0.7314105603601625
+          },
+          {
+            "sample_id": 18,
+            "translation_error_mm": 1.2512411117855762,
+            "rotation_error_deg": 0.5027670419413468
+          }
+        ]
+      }
+    }
+  }
+}

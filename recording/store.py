@@ -16,7 +16,7 @@ def write_streams(path: Path, rows: list[dict]):
     columns = {key: [row[key] for row in rows] for key in rows[0]}
     arrays = {}
     for key, values in columns.items():
-        if key == "state":
+        if isinstance(values[0], str):
             arrays[key] = np.asarray(values)
             continue
         arrays[key] = np.asarray(values, dtype=float)

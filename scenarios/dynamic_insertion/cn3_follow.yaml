@@ -1,0 +1,77 @@
+name: cn3_follow
+seed: 7
+duration_s: 3.0
+control_period_s: 0.001
+physics_period_s: 0.001
+controller: pid_velocity_feedforward
+mode: follow_only
+joint_velocity_limit_rad_s: 1.2
+orientation_kp: 4.0
+orientation_limit_rad_s: 0.6
+conveyor:
+  mode: constant_velocity
+  speed_m_s: 0.02
+initial_tcp_error_m: [0.0, 0.008, 0.0]
+socket_mount_error_m: [0.0, 0.0, 0.0]
+pid:
+  kp: 2.5
+  ki: 0.15
+  kd: 0.02
+  output_limit_m_s: 0.04
+admittance:
+  lateral_gain_m_s_per_n: 0.015
+  axial_gain_m_s_per_n: 0.001
+  desired_contact_force_n: 4.0
+  lateral_force_slowdown_n: 8.0
+  slowdown_scale: 0.3
+  contact_on_n: 0.8
+  output_limit_m_s: 0.01
+insertion:
+  approach_speed_m_s: 0.01
+  insert_speed_m_s: 0.006
+  target_tip_depth_m: 0.016
+  retreat_speed_m_s: 0.01
+  retreat_time_s: 0.4
+success:
+  # Full-diameter depth is tip depth minus the 4 mm hemispherical nose.
+  min_full_diameter_depth_m: 0.008
+  # Tip center must stay inside the bore. Clearance is 1 mm; 2.5 mm still
+  # rejects a pin sitting on the face. Force is not a success condition.
+  max_radial_error_m: 0.0025
+  max_tilt_rad: 0.15
+  hold_s: 0.3
+  align_tolerance_m: 0.001
+  align_hold_s: 0.1
+  bore_escape_m: 0.005
+  face_force_n: 2.0
+  blocked_hold_s: 0.4
+observation:
+  tcp_position_noise_std_m: 0.0
+  encoder_position_noise_std_m: 0.0
+  encoder_velocity_noise_std_m_s: 0.0
+  force_noise_std_n: 0.0
+conveyor_servo:
+  kp: 14.0
+  velocity_limit_m_s: 0.1
+metrics:
+  tracking_start_s: 1.0
+
+observation_source: vision
+vision:
+  camera_id: cam0
+  width: 320
+  height: 240
+  fx: 190
+  fy: 190
+  cx: 160
+  cy: 120
+  # Optical image down points toward base -Z at the nominal follow pose.
+  quaternion_xyzw: [0.0, 0.0, 1.0, 0.0]
+  extrinsics_source: simulation_assumption_upright_cn3
+  feature:
+    socket_type: cn3
+    method: holes_geometry
+    # Center the visual three-hole pattern at the task mouth.
+    face_offset_m: [-0.004, 0.0, 0.0]
+    offset_in_socket_m: [-0.004, 0.0, 0.0]
+    allow_full_frame: true

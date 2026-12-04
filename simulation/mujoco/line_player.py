@@ -56,7 +56,7 @@ def _camera(mujoco, lookat, distance):
     camera.type = mujoco.mjtCamera.mjCAMERA_FREE
     camera.lookat[:] = lookat
     camera.distance = distance
-    camera.azimuth = 140
+    camera.azimuth = 25
     camera.elevation = -18
     return camera
 
@@ -95,12 +95,12 @@ def shots():
         path = ROBOTS["flexiv_rizon4"]["replay"] if socket == "cn3" else ROOT / f"robot_web/target-{socket}.json"
         sequence.append(dict(
             name=f"track_rizon_{socket}", robot="flexiv_rizon4", socket=socket, replay=path,
-            seconds=2.0, replay_start=1.0, replay_span=3.0, follow=True, lookat=[0.75, -0.1, 0.45], distance=1.7,
+            seconds=2.0, replay_start=1.0, replay_span=3.0, follow=True, lookat=[0.65, -0.1, 0.12], distance=2.1,
         ))
     for robot_id in ("dobot_pulsa7", "aubo_is7(FT)"):
         sequence.append(dict(
             name=f"track_{robot_id}", robot=robot_id, socket="cn3", replay=ROBOTS[robot_id]["replay"],
-            seconds=2.0, replay_start=1.0, replay_span=3.0, follow=True, lookat=[0.75, -0.1, 0.45], distance=1.7,
+            seconds=2.0, replay_start=1.0, replay_span=3.0, follow=True, lookat=[0.65, -0.1, 0.12], distance=2.1,
         ))
     return sequence
 
@@ -199,8 +199,87 @@ def _play_insertion(video, preview, output):
 def _set_viewer_camera(viewer, lookat, distance):
     viewer.cam.lookat[:] = lookat
     viewer.cam.distance = distance
-    viewer.cam.azimuth = 140
+    viewer.cam.azimuth = 25
     viewer.cam.elevation = -18
+
+
+def _interactive_window(robot_id, socket, overview):
+    import time
+    from queue import Empty, SimpleQueue
+
+    import mujoco
+    import mujoco.viewer
+
+    robot = ROBOTS[robot_id]
+    replay = robot["replay"] if socket == "cn3" else ROOT / f"robot_web/target-{socket}.json"
+    shot = dict(
+        robot=robot_id, socket=socket, replay=replay,
+        replay_start=1.0, replay_span=3.0, follow=True,
+    )
+    model, data, addresses = build_show_model(robot_id)
+    keys = SimpleQueue()
+    steps = 3 * FPS + 1
+    step = 0
+    paused = False
+    last_frame = -1
+    next_frame = time.perf_counter()
+    camera_dirty = True
+    camera_closeup = False
+    print(
+        f"MuJoCo 常驻预览 · {robot_id} · {socket}。"
+        "P 暂停/继续，R 重播，V 切换总览/近景。",
+        "C 查看 D405 安装位置。" if robot_id == "flexiv_rizon4" else "",
+        "关闭窗口退出。",
+        flush=True,
+    )
+    with mujoco.viewer.launch_passive(model, data, key_callback=keys.put) as viewer:
+        while viewer.is_running():
+            while True:
+                try:
+                    key = keys.get_nowait()
+                except Empty:
+                    break
+                if key == ord("P") and step < steps:
+                    paused = not paused
+                    next_frame = time.perf_counter()
+                elif key == ord("R"):
+                    shot.pop("q", None)
+                    step = 0
+                    last_frame = -1
+                    paused = False
+                    next_frame = time.perf_counter()
+                elif key == ord("V"):
+                    if not camera_closeup:
+                        overview = not overview
+                    camera_closeup = False
+                    camera_dirty = True
+                elif key == ord("C") and robot_id == "flexiv_rizon4":
+                    camera_closeup = not camera_closeup
+                    camera_dirty = True
+
+            redraw = last_frame < 0 or (
+                not paused and step < steps and time.perf_counter() >= next_frame
+            )
+            if redraw or camera_dirty:
+                with viewer.lock():
+                    if redraw:
+                        _apply_frame(model, data, addresses, shot, step, steps, mujoco)
+                        last_frame = step
+                        step += 1
+                        next_frame = time.perf_counter() + 1 / FPS
+                        if step == steps:
+                            print("播放完成，保留最后一帧。按 R 重播。", flush=True)
+                    if camera_dirty:
+                        if camera_closeup:
+                            _set_viewer_camera(viewer, data.geom("d405_housing").xpos, 0.5)
+                            viewer.cam.azimuth = 210
+                        elif overview:
+                            _set_viewer_camera(viewer, [1.4, 0.0, 0.35], 5.2)
+                        else:
+                            _set_viewer_camera(viewer, [0.65, -0.1, 0.12], 2.1)
+                        camera_dirty = False
+            viewer.sync()
+            time.sleep(0.01)
 
 
 def _play_show_window(sequence):
@@ -287,7 +366,23 @@ def main(argv=None):
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--viewer", action="store_true", help="Open the MuJoCo window")
     mode.add_argument("--video", action="store_true", help="Write an mp4 instead of opening a window")
+    mode.add_argument("--interactive", action="store_true", help="Keep a single robot preview open")
+    parser.add_argument("--robot", choices=ROBOTS, help="Robot for --interactive")
+    parser.add_argument("--socket", choices=SOCKETS, help="Socket type for --interactive")
+    parser.add_argument("--overview", action="store_true", help="Start --interactive in the line overview")
     args = parser.parse_args(argv)
+    if args.interactive:
+        robot = args.robot or "flexiv_rizon4"
+        socket = args.socket or "cn3"
+        if robot != "flexiv_rizon4" and socket != "cn3":
+            parser.error("Dobot and AUBO previews currently have a cn3 replay only")
+        if args.output or args.skip_insertion:
+            parser.error("--interactive previews one robot; --output and --skip-insertion apply to the demo")
+        prepare_display()
+        _interactive_window(robot, socket, args.overview)
+        return
+    if args.robot or args.socket or args.overview:
+        parser.error("--robot, --socket and --overview require --interactive")
     use_viewer = args.viewer or (not args.video and display_available())
     if use_viewer:
         prepare_display()

@@ -1,0 +1,18 @@
+{
+  "source": "simulated",
+  "event": {"event_id": "photo-washer-3", "trigger_time_s": 0.0, "carrier_id": "washer-3"},
+  "lower": {
+    "encoder_m": 0.0,
+    "photo_to_reference_m": -0.20,
+    "motion": {"mode": "constant_velocity", "speed_m_s": 0.05}
+  },
+  "upper": {
+    "carrier_id": "socket-3",
+    "socket_type": "cn3",
+    "motion": {"mode": "constant_velocity", "speed_m_s": 0.05}
+  },
+  "pairing": {"mode": "phase_offset", "phase_offset_m": 0.0},
+  "robot": {"model": "flexiv_rizon4", "free_at_s": 0.0},
+  "now_s": 0.0,
+  "horizon_s": 30
+}

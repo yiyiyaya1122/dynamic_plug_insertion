@@ -12,7 +12,7 @@ dependencies = ["numpy", "scipy", "pyyaml"]
 rwa = "rwa.__main__:main"
 
 [tool.setuptools.packages.find]
-include = ["rwa", "rwa.examples", "rwa.robots"]
+include = ["rwa", "rwa.dynamic", "rwa.examples", "rwa.robots"]
 
 [tool.setuptools.package-data]
 rwa = ["robots/*.yaml", "examples/*.yaml"]

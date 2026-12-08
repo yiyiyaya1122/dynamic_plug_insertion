@@ -82,6 +82,20 @@ def main() -> None:
     for command in (slice_, station, commands.add_parser("report")):
         command.add_argument("--result", type=Path, required=True)
 
+    dynamic = commands.add_parser("dynamic", help="Dynamic reachability windows for one washer")
+    dynamic_action = dynamic.add_subparsers(dest="action", required=True)
+    dynamic_analyze = dynamic_action.add_parser("analyze")
+    dynamic_analyze.add_argument("--scene", type=Path, required=True)
+    dynamic_analyze.add_argument("--event", type=Path, required=True)
+    dynamic_analyze.add_argument("--output", type=Path)
+    dynamic_cycle = dynamic_action.add_parser("cycle", help="Two washers from photo through reset")
+    dynamic_cycle.add_argument("--scene", type=Path, required=True)
+    dynamic_cycle.add_argument("--event", type=Path, required=True)
+    dynamic_cycle.add_argument("--output", type=Path)
+    dynamic_serve = dynamic_action.add_parser("serve")
+    dynamic_serve.add_argument("--scene", type=Path, default=Path("workcells/washer_line/dynamic_window.yaml"))
+    dynamic_serve.add_argument("--bind", default="127.0.0.1")
+    dynamic_serve.add_argument("--port", type=int, default=8781)
     speed = commands.add_parser(
         "speed", help="Screen instantaneous TCP speed in base axes"
     )
@@ -93,6 +107,28 @@ def main() -> None:
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
     try:
+        if args.command == "dynamic" and args.action == "serve":
+            from .dynamic.serve import serve
+
+            serve(args.bind, args.port, args.scene)
+            return
+        if args.command == "dynamic" and args.action == "cycle":
+            from .dynamic.analyze import load_scene
+            from .dynamic.cycle import analyze_cycle
+
+            report = analyze_cycle(json.loads(args.event.read_text()), load_scene(args.scene))
+            text = json.dumps(report, indent=2, ensure_ascii=False)
+            if args.output:
+                args.output.parent.mkdir(parents=True, exist_ok=True)
+                args.output.write_text(text + "\n")
+            else:
+                print(text)
+            return
+        if args.command == "dynamic":
+            from .dynamic.analyze import run_cli
+
+            run_cli(args.scene, args.event, args.output)
+            return
         if args.command == "robot" and args.action == "list":
             print("\n".join(names()))
             return

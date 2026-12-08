@@ -1,0 +1,17 @@
+{
+  "source": "simulated",
+  "event": {"event_id": "schematic-entry", "trigger_time_s": 0.0, "carrier_id": "washer-1"},
+  "lower": {
+    "encoder_m": 0.0,
+    "photo_to_reference_m": 0.0,
+    "motion": {"mode": "constant_velocity", "speed_m_s": 0.25}
+  },
+  "upper": {
+    "carrier_id": "socket-1",
+    "socket_type": "cn3",
+    "motion": {"mode": "constant_velocity", "speed_m_s": 0.25}
+  },
+  "pairing": {"mode": "phase_offset", "phase_offset_m": 0.0},
+  "now_s": 0.0,
+  "horizon_s": 12
+}

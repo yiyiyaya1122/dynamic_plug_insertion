@@ -1,0 +1,25 @@
+name: schematic_single_window
+robot: flexiv_rizon4
+duration_only: true
+# Diagram check: a 950 mm interval. This outline is not an IK result.
+intervals_m:
+  grasp: [[0.0, 0.95]]
+  insert: [[0.0, 0.95]]
+photo_to_reference_m: 0.0
+pairing:
+  mode: phase_offset
+  phase_offset_m: 0.0
+grasp_xyz_m: [0.55, 0.0, 0.36]
+insert_poses_m:
+  insert: [0.642, 0.0, 0.48]
+scan_step_s: 0.05
+time_resolution_s: 0.01
+horizon_s: 12
+phases:
+  grasp: {duration_s: 0.6, source: config_estimate}
+  transfer: {duration_s: 0.4, source: config_estimate}
+  sync_align: {duration_s: 0.3, source: config_estimate}
+  insert: {duration_s: 1.0, source: config_estimate}
+  release: {duration_s: 0.3, source: config_estimate}
+  retreat: {duration_s: 0.4, source: config_estimate}
+  reset: {duration_s: 1.0, source: config_estimate, counts_as: arm_occupancy}

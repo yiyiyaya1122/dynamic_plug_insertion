@@ -1,0 +1,1 @@
+{"lower_motion":{"mode":"stop_restart","speed_m_s":0.05,"event_s":15,"ramp_s":0.5,"dwell_s":8},"upper_motion":{"mode":"stop_restart","speed_m_s":0.05,"event_s":15,"ramp_s":0.5,"dwell_s":8}}

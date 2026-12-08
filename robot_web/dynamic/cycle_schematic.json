@@ -1,0 +1,7518 @@
+{
+  "schema": 1,
+  "clock": "first_photo",
+  "count": 12,
+  "pitch_m": 2.370944,
+  "second_photo_s": 9.4838,
+  "arm_free_before_second_s": 0.0,
+  "duration_s": 108.8215,
+  "photoeye": {
+    "beam_y_m": 0.0,
+    "offset_to_reference_m": 0.0,
+    "trigger_y_m": 0.0,
+    "beam_width_m": 0.012,
+    "body_half_m": 0.32,
+    "note": "光束固定在下层轨道。洗衣机基准点经过触发面时产生一次光电事件，重复经过不另计。",
+    "triggers_s": [
+      0.0,
+      9.4838,
+      18.9676,
+      28.4513,
+      37.9351,
+      47.4189,
+      56.9027,
+      66.3864,
+      75.8702,
+      85.354,
+      94.8378,
+      104.3215
+    ]
+  },
+  "carriers": [
+    {
+      "carrier_id": "washer-1",
+      "event_id": "schematic-entry",
+      "verdict": "can_start",
+      "verdict_label": "可启动",
+      "limiting_reason": null,
+      "limiting_label": null,
+      "plan": [
+        {
+          "name": "grasp",
+          "label": "抓取",
+          "source": "config_estimate",
+          "start_s": 0.0,
+          "end_s": 0.6
+        },
+        {
+          "name": "transfer",
+          "label": "带线转运",
+          "source": "config_estimate",
+          "start_s": 0.6,
+          "end_s": 1.0
+        },
+        {
+          "name": "sync_align",
+          "label": "同步对准",
+          "source": "config_estimate",
+          "start_s": 1.0,
+          "end_s": 1.3
+        },
+        {
+          "name": "insert",
+          "label": "插入",
+          "source": "config_estimate",
+          "start_s": 1.3,
+          "end_s": 2.3
+        },
+        {
+          "name": "release",
+          "label": "松爪",
+          "source": "config_estimate",
+          "start_s": 2.3,
+          "end_s": 2.6
+        },
+        {
+          "name": "retreat",
+          "label": "安全退离",
+          "source": "config_estimate",
+          "start_s": 2.6,
+          "end_s": 3.0
+        },
+        {
+          "name": "reset",
+          "label": "关节复位",
+          "source": "config_estimate",
+          "start_s": 3.0,
+          "end_s": 4.0,
+          "counts_as": "arm_occupancy"
+        }
+      ],
+      "work_duration_s": 3.0,
+      "arm_free_after_reset_s": 4.0,
+      "predicted_retreat_s": 3.0,
+      "start_margin_s": 0.8,
+      "latest_start_s": 0.8,
+      "zones": {
+        "grasp_m": [
+          [
+            0.0,
+            0.95
+          ]
+        ],
+        "insert_m": [
+          [
+            0.0,
+            0.95
+          ]
+        ]
+      },
+      "layout": {
+        "mount_xyz_m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "grasp_length_m": 0.95,
+        "insert_length_m": 0.95,
+        "speed_m_s": 0.25,
+        "grasp_time_s": 3.8,
+        "insert_time_s": 3.8,
+        "task_s": 3.0,
+        "time_margin_s": 0.8,
+        "note": "安装平移把任务点换到新的基座坐标后再做逆解。匀速时，可达长度除以洗衣机速度就是这段能分到的时间。"
+      },
+      "geometry": "schematic",
+      "source_label": "模拟",
+      "trigger_s": 0.0
+    },
+    {
+      "carrier_id": "washer-2",
+      "event_id": "washer-2",
+      "verdict": "can_start",
+      "verdict_label": "可启动",
+      "limiting_reason": null,
+      "limiting_label": null,
+      "plan": [
+        {
+          "name": "grasp",
+          "label": "抓取",
+          "source": "config_estimate",
+          "start_s": 0.0,
+          "end_s": 0.6
+        },
+        {
+          "name": "transfer",
+          "label": "带线转运",
+          "source": "config_estimate",
+          "start_s": 0.6,
+          "end_s": 1.0
+        },
+        {
+          "name": "sync_align",
+          "label": "同步对准",
+          "source": "config_estimate",
+          "start_s": 1.0,
+          "end_s": 1.3
+        },
+        {
+          "name": "insert",
+          "label": "插入",
+          "source": "config_estimate",
+          "start_s": 1.3,
+          "end_s": 2.3
+        },
+        {
+          "name": "release",
+          "label": "松爪",
+          "source": "config_estimate",
+          "start_s": 2.3,
+          "end_s": 2.6
+        },
+        {
+          "name": "retreat",
+          "label": "安全退离",
+          "source": "config_estimate",
+          "start_s": 2.6,
+          "end_s": 3.0
+        },
+        {
+          "name": "reset",
+          "label": "关节复位",
+          "source": "config_estimate",
+          "start_s": 3.0,
+          "end_s": 4.0,
+          "counts_as": "arm_occupancy"
+        }
+      ],
+      "work_duration_s": 3.0,
+      "arm_free_after_reset_s": 4.0,
+      "predicted_retreat_s": 3.0,
+      "start_margin_s": 0.8,
+      "latest_start_s": 0.8,
+      "zones": {
+        "grasp_m": [
+          [
+            0.0,
+            0.95
+          ]
+        ],
+        "insert_m": [
+          [
+            0.0,
+            0.95
+          ]
+        ]
+      },
+      "layout": {
+        "mount_xyz_m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "grasp_length_m": 0.95,
+        "insert_length_m": 0.95,
+        "speed_m_s": 0.25,
+        "grasp_time_s": 3.8,
+        "insert_time_s": 3.8,
+        "task_s": 3.0,
+        "time_margin_s": 0.8,
+        "note": "安装平移把任务点换到新的基座坐标后再做逆解。匀速时，可达长度除以洗衣机速度就是这段能分到的时间。"
+      },
+      "geometry": "schematic",
+      "source_label": "模拟",
+      "trigger_s": 9.4838
+    },
+    {
+      "carrier_id": "washer-3",
+      "event_id": "washer-3",
+      "verdict": "can_start",
+      "verdict_label": "可启动",
+      "limiting_reason": null,
+      "limiting_label": null,
+      "plan": [
+        {
+          "name": "grasp",
+          "label": "抓取",
+          "source": "config_estimate",
+          "start_s": 0.0,
+          "end_s": 0.6
+        },
+        {
+          "name": "transfer",
+          "label": "带线转运",
+          "source": "config_estimate",
+          "start_s": 0.6,
+          "end_s": 1.0
+        },
+        {
+          "name": "sync_align",
+          "label": "同步对准",
+          "source": "config_estimate",
+          "start_s": 1.0,
+          "end_s": 1.3
+        },
+        {
+          "name": "insert",
+          "label": "插入",
+          "source": "config_estimate",
+          "start_s": 1.3,
+          "end_s": 2.3
+        },
+        {
+          "name": "release",
+          "label": "松爪",
+          "source": "config_estimate",
+          "start_s": 2.3,
+          "end_s": 2.6
+        },
+        {
+          "name": "retreat",
+          "label": "安全退离",
+          "source": "config_estimate",
+          "start_s": 2.6,
+          "end_s": 3.0
+        },
+        {
+          "name": "reset",
+          "label": "关节复位",
+          "source": "config_estimate",
+          "start_s": 3.0,
+          "end_s": 4.0,
+          "counts_as": "arm_occupancy"
+        }
+      ],
+      "work_duration_s": 3.0,
+      "arm_free_after_reset_s": 4.0,
+      "predicted_retreat_s": 3.0,
+      "start_margin_s": 0.8,
+      "latest_start_s": 0.8,
+      "zones": {
+        "grasp_m": [
+          [
+            0.0,
+            0.95
+          ]
+        ],
+        "insert_m": [
+          [
+            0.0,
+            0.95
+          ]
+        ]
+      },
+      "layout": {
+        "mount_xyz_m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "grasp_length_m": 0.95,
+        "insert_length_m": 0.95,
+        "speed_m_s": 0.25,
+        "grasp_time_s": 3.8,
+        "insert_time_s": 3.8,
+        "task_s": 3.0,
+        "time_margin_s": 0.8,
+        "note": "安装平移把任务点换到新的基座坐标后再做逆解。匀速时，可达长度除以洗衣机速度就是这段能分到的时间。"
+      },
+      "geometry": "schematic",
+      "source_label": "模拟",
+      "trigger_s": 18.9676
+    },
+    {
+      "carrier_id": "washer-4",
+      "event_id": "washer-4",
+      "verdict": "can_start",
+      "verdict_label": "可启动",
+      "limiting_reason": null,
+      "limiting_label": null,
+      "plan": [
+        {
+          "name": "grasp",
+          "label": "抓取",
+          "source": "config_estimate",
+          "start_s": 0.0,
+          "end_s": 0.6
+        },
+        {
+          "name": "transfer",
+          "label": "带线转运",
+          "source": "config_estimate",
+          "start_s": 0.6,
+          "end_s": 1.0
+        },
+        {
+          "name": "sync_align",
+          "label": "同步对准",
+          "source": "config_estimate",
+          "start_s": 1.0,
+          "end_s": 1.3
+        },
+        {
+          "name": "insert",
+          "label": "插入",
+          "source": "config_estimate",
+          "start_s": 1.3,
+          "end_s": 2.3
+        },
+        {
+          "name": "release",
+          "label": "松爪",
+          "source": "config_estimate",
+          "start_s": 2.3,
+          "end_s": 2.6
+        },
+        {
+          "name": "retreat",
+          "label": "安全退离",
+          "source": "config_estimate",
+          "start_s": 2.6,
+          "end_s": 3.0
+        },
+        {
+          "name": "reset",
+          "label": "关节复位",
+          "source": "config_estimate",
+          "start_s": 3.0,
+          "end_s": 4.0,
+          "counts_as": "arm_occupancy"
+        }
+      ],
+      "work_duration_s": 3.0,
+      "arm_free_after_reset_s": 4.0,
+      "predicted_retreat_s": 3.0,
+      "start_margin_s": 0.8,
+      "latest_start_s": 0.8,
+      "zones": {
+        "grasp_m": [
+          [
+            0.0,
+            0.95
+          ]
+        ],
+        "insert_m": [
+          [
+            0.0,
+            0.95
+          ]
+        ]
+      },
+      "layout": {
+        "mount_xyz_m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "grasp_length_m": 0.95,
+        "insert_length_m": 0.95,
+        "speed_m_s": 0.25,
+        "grasp_time_s": 3.8,
+        "insert_time_s": 3.8,
+        "task_s": 3.0,
+        "time_margin_s": 0.8,
+        "note": "安装平移把任务点换到新的基座坐标后再做逆解。匀速时，可达长度除以洗衣机速度就是这段能分到的时间。"
+      },
+      "geometry": "schematic",
+      "source_label": "模拟",
+      "trigger_s": 28.4513
+    },
+    {
+      "carrier_id": "washer-5",
+      "event_id": "washer-5",
+      "verdict": "can_start",
+      "verdict_label": "可启动",
+      "limiting_reason": null,
+      "limiting_label": null,
+      "plan": [
+        {
+          "name": "grasp",
+          "label": "抓取",
+          "source": "config_estimate",
+          "start_s": 0.0,
+          "end_s": 0.6
+        },
+        {
+          "name": "transfer",
+          "label": "带线转运",
+          "source": "config_estimate",
+          "start_s": 0.6,
+          "end_s": 1.0
+        },
+        {
+          "name": "sync_align",
+          "label": "同步对准",
+          "source": "config_estimate",
+          "start_s": 1.0,
+          "end_s": 1.3
+        },
+        {
+          "name": "insert",
+          "label": "插入",
+          "source": "config_estimate",
+          "start_s": 1.3,
+          "end_s": 2.3
+        },
+        {
+          "name": "release",
+          "label": "松爪",
+          "source": "config_estimate",
+          "start_s": 2.3,
+          "end_s": 2.6
+        },
+        {
+          "name": "retreat",
+          "label": "安全退离",
+          "source": "config_estimate",
+          "start_s": 2.6,
+          "end_s": 3.0
+        },
+        {
+          "name": "reset",
+          "label": "关节复位",
+          "source": "config_estimate",
+          "start_s": 3.0,
+          "end_s": 4.0,
+          "counts_as": "arm_occupancy"
+        }
+      ],
+      "work_duration_s": 3.0,
+      "arm_free_after_reset_s": 4.0,
+      "predicted_retreat_s": 3.0,
+      "start_margin_s": 0.8,
+      "latest_start_s": 0.8,
+      "zones": {
+        "grasp_m": [
+          [
+            0.0,
+            0.95
+          ]
+        ],
+        "insert_m": [
+          [
+            0.0,
+            0.95
+          ]
+        ]
+      },
+      "layout": {
+        "mount_xyz_m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "grasp_length_m": 0.95,
+        "insert_length_m": 0.95,
+        "speed_m_s": 0.25,
+        "grasp_time_s": 3.8,
+        "insert_time_s": 3.8,
+        "task_s": 3.0,
+        "time_margin_s": 0.8,
+        "note": "安装平移把任务点换到新的基座坐标后再做逆解。匀速时，可达长度除以洗衣机速度就是这段能分到的时间。"
+      },
+      "geometry": "schematic",
+      "source_label": "模拟",
+      "trigger_s": 37.9351
+    },
+    {
+      "carrier_id": "washer-6",
+      "event_id": "washer-6",
+      "verdict": "can_start",
+      "verdict_label": "可启动",
+      "limiting_reason": null,
+      "limiting_label": null,
+      "plan": [
+        {
+          "name": "grasp",
+          "label": "抓取",
+          "source": "config_estimate",
+          "start_s": 0.0,
+          "end_s": 0.6
+        },
+        {
+          "name": "transfer",
+          "label": "带线转运",
+          "source": "config_estimate",
+          "start_s": 0.6,
+          "end_s": 1.0
+        },
+        {
+          "name": "sync_align",
+          "label": "同步对准",
+          "source": "config_estimate",
+          "start_s": 1.0,
+          "end_s": 1.3
+        },
+        {
+          "name": "insert",
+          "label": "插入",
+          "source": "config_estimate",
+          "start_s": 1.3,
+          "end_s": 2.3
+        },
+        {
+          "name": "release",
+          "label": "松爪",
+          "source": "config_estimate",
+          "start_s": 2.3,
+          "end_s": 2.6
+        },
+        {
+          "name": "retreat",
+          "label": "安全退离",
+          "source": "config_estimate",
+          "start_s": 2.6,
+          "end_s": 3.0
+        },
+        {
+          "name": "reset",
+          "label": "关节复位",
+          "source": "config_estimate",
+          "start_s": 3.0,
+          "end_s": 4.0,
+          "counts_as": "arm_occupancy"
+        }
+      ],
+      "work_duration_s": 3.0,
+      "arm_free_after_reset_s": 4.0,
+      "predicted_retreat_s": 3.0,
+      "start_margin_s": 0.8,
+      "latest_start_s": 0.8,
+      "zones": {
+        "grasp_m": [
+          [
+            0.0,
+            0.95
+          ]
+        ],
+        "insert_m": [
+          [
+            0.0,
+            0.95
+          ]
+        ]
+      },
+      "layout": {
+        "mount_xyz_m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "grasp_length_m": 0.95,
+        "insert_length_m": 0.95,
+        "speed_m_s": 0.25,
+        "grasp_time_s": 3.8,
+        "insert_time_s": 3.8,
+        "task_s": 3.0,
+        "time_margin_s": 0.8,
+        "note": "安装平移把任务点换到新的基座坐标后再做逆解。匀速时，可达长度除以洗衣机速度就是这段能分到的时间。"
+      },
+      "geometry": "schematic",
+      "source_label": "模拟",
+      "trigger_s": 47.4189
+    },
+    {
+      "carrier_id": "washer-7",
+      "event_id": "washer-7",
+      "verdict": "can_start",
+      "verdict_label": "可启动",
+      "limiting_reason": null,
+      "limiting_label": null,
+      "plan": [
+        {
+          "name": "grasp",
+          "label": "抓取",
+          "source": "config_estimate",
+          "start_s": 0.0,
+          "end_s": 0.6
+        },
+        {
+          "name": "transfer",
+          "label": "带线转运",
+          "source": "config_estimate",
+          "start_s": 0.6,
+          "end_s": 1.0
+        },
+        {
+          "name": "sync_align",
+          "label": "同步对准",
+          "source": "config_estimate",
+          "start_s": 1.0,
+          "end_s": 1.3
+        },
+        {
+          "name": "insert",
+          "label": "插入",
+          "source": "config_estimate",
+          "start_s": 1.3,
+          "end_s": 2.3
+        },
+        {
+          "name": "release",
+          "label": "松爪",
+          "source": "config_estimate",
+          "start_s": 2.3,
+          "end_s": 2.6
+        },
+        {
+          "name": "retreat",
+          "label": "安全退离",
+          "source": "config_estimate",
+          "start_s": 2.6,
+          "end_s": 3.0
+        },
+        {
+          "name": "reset",
+          "label": "关节复位",
+          "source": "config_estimate",
+          "start_s": 3.0,
+          "end_s": 4.0,
+          "counts_as": "arm_occupancy"
+        }
+      ],
+      "work_duration_s": 3.0,
+      "arm_free_after_reset_s": 4.0,
+      "predicted_retreat_s": 3.0,
+      "start_margin_s": 0.8,
+      "latest_start_s": 0.8,
+      "zones": {
+        "grasp_m": [
+          [
+            0.0,
+            0.95
+          ]
+        ],
+        "insert_m": [
+          [
+            0.0,
+            0.95
+          ]
+        ]
+      },
+      "layout": {
+        "mount_xyz_m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "grasp_length_m": 0.95,
+        "insert_length_m": 0.95,
+        "speed_m_s": 0.25,
+        "grasp_time_s": 3.8,
+        "insert_time_s": 3.8,
+        "task_s": 3.0,
+        "time_margin_s": 0.8,
+        "note": "安装平移把任务点换到新的基座坐标后再做逆解。匀速时，可达长度除以洗衣机速度就是这段能分到的时间。"
+      },
+      "geometry": "schematic",
+      "source_label": "模拟",
+      "trigger_s": 56.9027
+    },
+    {
+      "carrier_id": "washer-8",
+      "event_id": "washer-8",
+      "verdict": "can_start",
+      "verdict_label": "可启动",
+      "limiting_reason": null,
+      "limiting_label": null,
+      "plan": [
+        {
+          "name": "grasp",
+          "label": "抓取",
+          "source": "config_estimate",
+          "start_s": 0.0,
+          "end_s": 0.6
+        },
+        {
+          "name": "transfer",
+          "label": "带线转运",
+          "source": "config_estimate",
+          "start_s": 0.6,
+          "end_s": 1.0
+        },
+        {
+          "name": "sync_align",
+          "label": "同步对准",
+          "source": "config_estimate",
+          "start_s": 1.0,
+          "end_s": 1.3
+        },
+        {
+          "name": "insert",
+          "label": "插入",
+          "source": "config_estimate",
+          "start_s": 1.3,
+          "end_s": 2.3
+        },
+        {
+          "name": "release",
+          "label": "松爪",
+          "source": "config_estimate",
+          "start_s": 2.3,
+          "end_s": 2.6
+        },
+        {
+          "name": "retreat",
+          "label": "安全退离",
+          "source": "config_estimate",
+          "start_s": 2.6,
+          "end_s": 3.0
+        },
+        {
+          "name": "reset",
+          "label": "关节复位",
+          "source": "config_estimate",
+          "start_s": 3.0,
+          "end_s": 4.0,
+          "counts_as": "arm_occupancy"
+        }
+      ],
+      "work_duration_s": 3.0,
+      "arm_free_after_reset_s": 4.0,
+      "predicted_retreat_s": 3.0,
+      "start_margin_s": 0.8,
+      "latest_start_s": 0.8,
+      "zones": {
+        "grasp_m": [
+          [
+            0.0,
+            0.95
+          ]
+        ],
+        "insert_m": [
+          [
+            0.0,
+            0.95
+          ]
+        ]
+      },
+      "layout": {
+        "mount_xyz_m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "grasp_length_m": 0.95,
+        "insert_length_m": 0.95,
+        "speed_m_s": 0.25,
+        "grasp_time_s": 3.8,
+        "insert_time_s": 3.8,
+        "task_s": 3.0,
+        "time_margin_s": 0.8,
+        "note": "安装平移把任务点换到新的基座坐标后再做逆解。匀速时，可达长度除以洗衣机速度就是这段能分到的时间。"
+      },
+      "geometry": "schematic",
+      "source_label": "模拟",
+      "trigger_s": 66.3864
+    },
+    {
+      "carrier_id": "washer-9",
+      "event_id": "washer-9",
+      "verdict": "can_start",
+      "verdict_label": "可启动",
+      "limiting_reason": null,
+      "limiting_label": null,
+      "plan": [
+        {
+          "name": "grasp",
+          "label": "抓取",
+          "source": "config_estimate",
+          "start_s": 0.0,
+          "end_s": 0.6
+        },
+        {
+          "name": "transfer",
+          "label": "带线转运",
+          "source": "config_estimate",
+          "start_s": 0.6,
+          "end_s": 1.0
+        },
+        {
+          "name": "sync_align",
+          "label": "同步对准",
+          "source": "config_estimate",
+          "start_s": 1.0,
+          "end_s": 1.3
+        },
+        {
+          "name": "insert",
+          "label": "插入",
+          "source": "config_estimate",
+          "start_s": 1.3,
+          "end_s": 2.3
+        },
+        {
+          "name": "release",
+          "label": "松爪",
+          "source": "config_estimate",
+          "start_s": 2.3,
+          "end_s": 2.6
+        },
+        {
+          "name": "retreat",
+          "label": "安全退离",
+          "source": "config_estimate",
+          "start_s": 2.6,
+          "end_s": 3.0
+        },
+        {
+          "name": "reset",
+          "label": "关节复位",
+          "source": "config_estimate",
+          "start_s": 3.0,
+          "end_s": 4.0,
+          "counts_as": "arm_occupancy"
+        }
+      ],
+      "work_duration_s": 3.0,
+      "arm_free_after_reset_s": 4.0,
+      "predicted_retreat_s": 3.0,
+      "start_margin_s": 0.8,
+      "latest_start_s": 0.8,
+      "zones": {
+        "grasp_m": [
+          [
+            0.0,
+            0.95
+          ]
+        ],
+        "insert_m": [
+          [
+            0.0,
+            0.95
+          ]
+        ]
+      },
+      "layout": {
+        "mount_xyz_m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "grasp_length_m": 0.95,
+        "insert_length_m": 0.95,
+        "speed_m_s": 0.25,
+        "grasp_time_s": 3.8,
+        "insert_time_s": 3.8,
+        "task_s": 3.0,
+        "time_margin_s": 0.8,
+        "note": "安装平移把任务点换到新的基座坐标后再做逆解。匀速时，可达长度除以洗衣机速度就是这段能分到的时间。"
+      },
+      "geometry": "schematic",
+      "source_label": "模拟",
+      "trigger_s": 75.8702
+    },
+    {
+      "carrier_id": "washer-10",
+      "event_id": "washer-10",
+      "verdict": "can_start",
+      "verdict_label": "可启动",
+      "limiting_reason": null,
+      "limiting_label": null,
+      "plan": [
+        {
+          "name": "grasp",
+          "label": "抓取",
+          "source": "config_estimate",
+          "start_s": 0.0,
+          "end_s": 0.6
+        },
+        {
+          "name": "transfer",
+          "label": "带线转运",
+          "source": "config_estimate",
+          "start_s": 0.6,
+          "end_s": 1.0
+        },
+        {
+          "name": "sync_align",
+          "label": "同步对准",
+          "source": "config_estimate",
+          "start_s": 1.0,
+          "end_s": 1.3
+        },
+        {
+          "name": "insert",
+          "label": "插入",
+          "source": "config_estimate",
+          "start_s": 1.3,
+          "end_s": 2.3
+        },
+        {
+          "name": "release",
+          "label": "松爪",
+          "source": "config_estimate",
+          "start_s": 2.3,
+          "end_s": 2.6
+        },
+        {
+          "name": "retreat",
+          "label": "安全退离",
+          "source": "config_estimate",
+          "start_s": 2.6,
+          "end_s": 3.0
+        },
+        {
+          "name": "reset",
+          "label": "关节复位",
+          "source": "config_estimate",
+          "start_s": 3.0,
+          "end_s": 4.0,
+          "counts_as": "arm_occupancy"
+        }
+      ],
+      "work_duration_s": 3.0,
+      "arm_free_after_reset_s": 4.0,
+      "predicted_retreat_s": 3.0,
+      "start_margin_s": 0.8,
+      "latest_start_s": 0.8,
+      "zones": {
+        "grasp_m": [
+          [
+            0.0,
+            0.95
+          ]
+        ],
+        "insert_m": [
+          [
+            0.0,
+            0.95
+          ]
+        ]
+      },
+      "layout": {
+        "mount_xyz_m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "grasp_length_m": 0.95,
+        "insert_length_m": 0.95,
+        "speed_m_s": 0.25,
+        "grasp_time_s": 3.8,
+        "insert_time_s": 3.8,
+        "task_s": 3.0,
+        "time_margin_s": 0.8,
+        "note": "安装平移把任务点换到新的基座坐标后再做逆解。匀速时，可达长度除以洗衣机速度就是这段能分到的时间。"
+      },
+      "geometry": "schematic",
+      "source_label": "模拟",
+      "trigger_s": 85.354
+    },
+    {
+      "carrier_id": "washer-11",
+      "event_id": "washer-11",
+      "verdict": "can_start",
+      "verdict_label": "可启动",
+      "limiting_reason": null,
+      "limiting_label": null,
+      "plan": [
+        {
+          "name": "grasp",
+          "label": "抓取",
+          "source": "config_estimate",
+          "start_s": 0.0,
+          "end_s": 0.6
+        },
+        {
+          "name": "transfer",
+          "label": "带线转运",
+          "source": "config_estimate",
+          "start_s": 0.6,
+          "end_s": 1.0
+        },
+        {
+          "name": "sync_align",
+          "label": "同步对准",
+          "source": "config_estimate",
+          "start_s": 1.0,
+          "end_s": 1.3
+        },
+        {
+          "name": "insert",
+          "label": "插入",
+          "source": "config_estimate",
+          "start_s": 1.3,
+          "end_s": 2.3
+        },
+        {
+          "name": "release",
+          "label": "松爪",
+          "source": "config_estimate",
+          "start_s": 2.3,
+          "end_s": 2.6
+        },
+        {
+          "name": "retreat",
+          "label": "安全退离",
+          "source": "config_estimate",
+          "start_s": 2.6,
+          "end_s": 3.0
+        },
+        {
+          "name": "reset",
+          "label": "关节复位",
+          "source": "config_estimate",
+          "start_s": 3.0,
+          "end_s": 4.0,
+          "counts_as": "arm_occupancy"
+        }
+      ],
+      "work_duration_s": 3.0,
+      "arm_free_after_reset_s": 4.0,
+      "predicted_retreat_s": 3.0,
+      "start_margin_s": 0.8,
+      "latest_start_s": 0.8,
+      "zones": {
+        "grasp_m": [
+          [
+            0.0,
+            0.95
+          ]
+        ],
+        "insert_m": [
+          [
+            0.0,
+            0.95
+          ]
+        ]
+      },
+      "layout": {
+        "mount_xyz_m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "grasp_length_m": 0.95,
+        "insert_length_m": 0.95,
+        "speed_m_s": 0.25,
+        "grasp_time_s": 3.8,
+        "insert_time_s": 3.8,
+        "task_s": 3.0,
+        "time_margin_s": 0.8,
+        "note": "安装平移把任务点换到新的基座坐标后再做逆解。匀速时，可达长度除以洗衣机速度就是这段能分到的时间。"
+      },
+      "geometry": "schematic",
+      "source_label": "模拟",
+      "trigger_s": 94.8378
+    },
+    {
+      "carrier_id": "washer-12",
+      "event_id": "washer-12",
+      "verdict": "can_start",
+      "verdict_label": "可启动",
+      "limiting_reason": null,
+      "limiting_label": null,
+      "plan": [
+        {
+          "name": "grasp",
+          "label": "抓取",
+          "source": "config_estimate",
+          "start_s": 0.0,
+          "end_s": 0.6
+        },
+        {
+          "name": "transfer",
+          "label": "带线转运",
+          "source": "config_estimate",
+          "start_s": 0.6,
+          "end_s": 1.0
+        },
+        {
+          "name": "sync_align",
+          "label": "同步对准",
+          "source": "config_estimate",
+          "start_s": 1.0,
+          "end_s": 1.3
+        },
+        {
+          "name": "insert",
+          "label": "插入",
+          "source": "config_estimate",
+          "start_s": 1.3,
+          "end_s": 2.3
+        },
+        {
+          "name": "release",
+          "label": "松爪",
+          "source": "config_estimate",
+          "start_s": 2.3,
+          "end_s": 2.6
+        },
+        {
+          "name": "retreat",
+          "label": "安全退离",
+          "source": "config_estimate",
+          "start_s": 2.6,
+          "end_s": 3.0
+        },
+        {
+          "name": "reset",
+          "label": "关节复位",
+          "source": "config_estimate",
+          "start_s": 3.0,
+          "end_s": 4.0,
+          "counts_as": "arm_occupancy"
+        }
+      ],
+      "work_duration_s": 3.0,
+      "arm_free_after_reset_s": 4.0,
+      "predicted_retreat_s": 3.0,
+      "start_margin_s": 0.8,
+      "latest_start_s": 0.8,
+      "zones": {
+        "grasp_m": [
+          [
+            0.0,
+            0.95
+          ]
+        ],
+        "insert_m": [
+          [
+            0.0,
+            0.95
+          ]
+        ]
+      },
+      "layout": {
+        "mount_xyz_m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "grasp_length_m": 0.95,
+        "insert_length_m": 0.95,
+        "speed_m_s": 0.25,
+        "grasp_time_s": 3.8,
+        "insert_time_s": 3.8,
+        "task_s": 3.0,
+        "time_margin_s": 0.8,
+        "note": "安装平移把任务点换到新的基座坐标后再做逆解。匀速时，可达长度除以洗衣机速度就是这段能分到的时间。"
+      },
+      "geometry": "schematic",
+      "source_label": "模拟",
+      "trigger_s": 104.3215
+    }
+  ],
+  "beats": [
+    {
+      "t_s": 0.0,
+      "carrier_id": "washer-1",
+      "phase": "photo",
+      "label": "光电到位",
+      "lower_y_m": 0.0
+    },
+    {
+      "t_s": 0.0,
+      "until_s": 0.6,
+      "carrier_id": "washer-1",
+      "phase": "grasp",
+      "label": "抓线",
+      "source": "config_estimate",
+      "lower_y_m": 0.0
+    },
+    {
+      "t_s": 0.6,
+      "until_s": 1.0,
+      "carrier_id": "washer-1",
+      "phase": "transfer",
+      "label": "带线转运",
+      "source": "config_estimate",
+      "lower_y_m": 0.15
+    },
+    {
+      "t_s": 1.0,
+      "until_s": 1.3,
+      "carrier_id": "washer-1",
+      "phase": "sync_align",
+      "label": "同步对准",
+      "source": "config_estimate",
+      "lower_y_m": 0.25
+    },
+    {
+      "t_s": 1.3,
+      "until_s": 2.3,
+      "carrier_id": "washer-1",
+      "phase": "insert",
+      "label": "插入",
+      "source": "config_estimate",
+      "lower_y_m": 0.325
+    },
+    {
+      "t_s": 2.3,
+      "until_s": 2.6,
+      "carrier_id": "washer-1",
+      "phase": "release",
+      "label": "松爪",
+      "source": "config_estimate",
+      "lower_y_m": 0.575
+    },
+    {
+      "t_s": 2.6,
+      "until_s": 3.0,
+      "carrier_id": "washer-1",
+      "phase": "retreat",
+      "label": "退出",
+      "source": "config_estimate",
+      "lower_y_m": 0.65
+    },
+    {
+      "t_s": 3.0,
+      "until_s": 4.0,
+      "carrier_id": "washer-1",
+      "phase": "reset",
+      "label": "关节复位",
+      "source": "config_estimate",
+      "lower_y_m": 0.75
+    },
+    {
+      "t_s": 9.4838,
+      "carrier_id": "washer-2",
+      "phase": "photo",
+      "label": "光电到位",
+      "lower_y_m": 0.0
+    },
+    {
+      "t_s": 9.4838,
+      "until_s": 10.0838,
+      "carrier_id": "washer-2",
+      "phase": "grasp",
+      "label": "抓线",
+      "source": "config_estimate",
+      "lower_y_m": 0.0
+    },
+    {
+      "t_s": 10.0838,
+      "until_s": 10.4838,
+      "carrier_id": "washer-2",
+      "phase": "transfer",
+      "label": "带线转运",
+      "source": "config_estimate",
+      "lower_y_m": 0.15
+    },
+    {
+      "t_s": 10.4838,
+      "until_s": 10.7838,
+      "carrier_id": "washer-2",
+      "phase": "sync_align",
+      "label": "同步对准",
+      "source": "config_estimate",
+      "lower_y_m": 0.25
+    },
+    {
+      "t_s": 10.7838,
+      "until_s": 11.7838,
+      "carrier_id": "washer-2",
+      "phase": "insert",
+      "label": "插入",
+      "source": "config_estimate",
+      "lower_y_m": 0.325
+    },
+    {
+      "t_s": 11.7838,
+      "until_s": 12.0838,
+      "carrier_id": "washer-2",
+      "phase": "release",
+      "label": "松爪",
+      "source": "config_estimate",
+      "lower_y_m": 0.575
+    },
+    {
+      "t_s": 12.0838,
+      "until_s": 12.4838,
+      "carrier_id": "washer-2",
+      "phase": "retreat",
+      "label": "退出",
+      "source": "config_estimate",
+      "lower_y_m": 0.65
+    },
+    {
+      "t_s": 12.4838,
+      "until_s": 13.4838,
+      "carrier_id": "washer-2",
+      "phase": "reset",
+      "label": "关节复位",
+      "source": "config_estimate",
+      "lower_y_m": 0.75
+    },
+    {
+      "t_s": 18.9676,
+      "carrier_id": "washer-3",
+      "phase": "photo",
+      "label": "光电到位",
+      "lower_y_m": 0.0
+    },
+    {
+      "t_s": 18.9676,
+      "until_s": 19.5676,
+      "carrier_id": "washer-3",
+      "phase": "grasp",
+      "label": "抓线",
+      "source": "config_estimate",
+      "lower_y_m": 0.0
+    },
+    {
+      "t_s": 19.5676,
+      "until_s": 19.9676,
+      "carrier_id": "washer-3",
+      "phase": "transfer",
+      "label": "带线转运",
+      "source": "config_estimate",
+      "lower_y_m": 0.15
+    },
+    {
+      "t_s": 19.9676,
+      "until_s": 20.2676,
+      "carrier_id": "washer-3",
+      "phase": "sync_align",
+      "label": "同步对准",
+      "source": "config_estimate",
+      "lower_y_m": 0.25
+    },
+    {
+      "t_s": 20.2676,
+      "until_s": 21.2676,
+      "carrier_id": "washer-3",
+      "phase": "insert",
+      "label": "插入",
+      "source": "config_estimate",
+      "lower_y_m": 0.325
+    },
+    {
+      "t_s": 21.2676,
+      "until_s": 21.5676,
+      "carrier_id": "washer-3",
+      "phase": "release",
+      "label": "松爪",
+      "source": "config_estimate",
+      "lower_y_m": 0.575
+    },
+    {
+      "t_s": 21.5676,
+      "until_s": 21.9676,
+      "carrier_id": "washer-3",
+      "phase": "retreat",
+      "label": "退出",
+      "source": "config_estimate",
+      "lower_y_m": 0.65
+    },
+    {
+      "t_s": 21.9676,
+      "until_s": 22.9676,
+      "carrier_id": "washer-3",
+      "phase": "reset",
+      "label": "关节复位",
+      "source": "config_estimate",
+      "lower_y_m": 0.75
+    },
+    {
+      "t_s": 28.4513,
+      "carrier_id": "washer-4",
+      "phase": "photo",
+      "label": "光电到位",
+      "lower_y_m": 0.0
+    },
+    {
+      "t_s": 28.4513,
+      "until_s": 29.0513,
+      "carrier_id": "washer-4",
+      "phase": "grasp",
+      "label": "抓线",
+      "source": "config_estimate",
+      "lower_y_m": 0.0
+    },
+    {
+      "t_s": 29.0513,
+      "until_s": 29.4513,
+      "carrier_id": "washer-4",
+      "phase": "transfer",
+      "label": "带线转运",
+      "source": "config_estimate",
+      "lower_y_m": 0.15
+    },
+    {
+      "t_s": 29.4513,
+      "until_s": 29.7513,
+      "carrier_id": "washer-4",
+      "phase": "sync_align",
+      "label": "同步对准",
+      "source": "config_estimate",
+      "lower_y_m": 0.25
+    },
+    {
+      "t_s": 29.7513,
+      "until_s": 30.7513,
+      "carrier_id": "washer-4",
+      "phase": "insert",
+      "label": "插入",
+      "source": "config_estimate",
+      "lower_y_m": 0.325
+    },
+    {
+      "t_s": 30.7513,
+      "until_s": 31.0513,
+      "carrier_id": "washer-4",
+      "phase": "release",
+      "label": "松爪",
+      "source": "config_estimate",
+      "lower_y_m": 0.575
+    },
+    {
+      "t_s": 31.0513,
+      "until_s": 31.4513,
+      "carrier_id": "washer-4",
+      "phase": "retreat",
+      "label": "退出",
+      "source": "config_estimate",
+      "lower_y_m": 0.65
+    },
+    {
+      "t_s": 31.4513,
+      "until_s": 32.4513,
+      "carrier_id": "washer-4",
+      "phase": "reset",
+      "label": "关节复位",
+      "source": "config_estimate",
+      "lower_y_m": 0.75
+    },
+    {
+      "t_s": 37.9351,
+      "carrier_id": "washer-5",
+      "phase": "photo",
+      "label": "光电到位",
+      "lower_y_m": 0.0
+    },
+    {
+      "t_s": 37.9351,
+      "until_s": 38.5351,
+      "carrier_id": "washer-5",
+      "phase": "grasp",
+      "label": "抓线",
+      "source": "config_estimate",
+      "lower_y_m": 0.0
+    },
+    {
+      "t_s": 38.5351,
+      "until_s": 38.9351,
+      "carrier_id": "washer-5",
+      "phase": "transfer",
+      "label": "带线转运",
+      "source": "config_estimate",
+      "lower_y_m": 0.15
+    },
+    {
+      "t_s": 38.9351,
+      "until_s": 39.2351,
+      "carrier_id": "washer-5",
+      "phase": "sync_align",
+      "label": "同步对准",
+      "source": "config_estimate",
+      "lower_y_m": 0.25
+    },
+    {
+      "t_s": 39.2351,
+      "until_s": 40.2351,
+      "carrier_id": "washer-5",
+      "phase": "insert",
+      "label": "插入",
+      "source": "config_estimate",
+      "lower_y_m": 0.325
+    },
+    {
+      "t_s": 40.2351,
+      "until_s": 40.5351,
+      "carrier_id": "washer-5",
+      "phase": "release",
+      "label": "松爪",
+      "source": "config_estimate",
+      "lower_y_m": 0.575
+    },
+    {
+      "t_s": 40.5351,
+      "until_s": 40.9351,
+      "carrier_id": "washer-5",
+      "phase": "retreat",
+      "label": "退出",
+      "source": "config_estimate",
+      "lower_y_m": 0.65
+    },
+    {
+      "t_s": 40.9351,
+      "until_s": 41.9351,
+      "carrier_id": "washer-5",
+      "phase": "reset",
+      "label": "关节复位",
+      "source": "config_estimate",
+      "lower_y_m": 0.75
+    },
+    {
+      "t_s": 47.4189,
+      "carrier_id": "washer-6",
+      "phase": "photo",
+      "label": "光电到位",
+      "lower_y_m": 0.0
+    },
+    {
+      "t_s": 47.4189,
+      "until_s": 48.0189,
+      "carrier_id": "washer-6",
+      "phase": "grasp",
+      "label": "抓线",
+      "source": "config_estimate",
+      "lower_y_m": 0.0
+    },
+    {
+      "t_s": 48.0189,
+      "until_s": 48.4189,
+      "carrier_id": "washer-6",
+      "phase": "transfer",
+      "label": "带线转运",
+      "source": "config_estimate",
+      "lower_y_m": 0.15
+    },
+    {
+      "t_s": 48.4189,
+      "until_s": 48.7189,
+      "carrier_id": "washer-6",
+      "phase": "sync_align",
+      "label": "同步对准",
+      "source": "config_estimate",
+      "lower_y_m": 0.25
+    },
+    {
+      "t_s": 48.7189,
+      "until_s": 49.7189,
+      "carrier_id": "washer-6",
+      "phase": "insert",
+      "label": "插入",
+      "source": "config_estimate",
+      "lower_y_m": 0.325
+    },
+    {
+      "t_s": 49.7189,
+      "until_s": 50.0189,
+      "carrier_id": "washer-6",
+      "phase": "release",
+      "label": "松爪",
+      "source": "config_estimate",
+      "lower_y_m": 0.575
+    },
+    {
+      "t_s": 50.0189,
+      "until_s": 50.4189,
+      "carrier_id": "washer-6",
+      "phase": "retreat",
+      "label": "退出",
+      "source": "config_estimate",
+      "lower_y_m": 0.65
+    },
+    {
+      "t_s": 50.4189,
+      "until_s": 51.4189,
+      "carrier_id": "washer-6",
+      "phase": "reset",
+      "label": "关节复位",
+      "source": "config_estimate",
+      "lower_y_m": 0.75
+    },
+    {
+      "t_s": 56.9027,
+      "carrier_id": "washer-7",
+      "phase": "photo",
+      "label": "光电到位",
+      "lower_y_m": 0.0
+    },
+    {
+      "t_s": 56.9027,
+      "until_s": 57.5027,
+      "carrier_id": "washer-7",
+      "phase": "grasp",
+      "label": "抓线",
+      "source": "config_estimate",
+      "lower_y_m": 0.0
+    },
+    {
+      "t_s": 57.5027,
+      "until_s": 57.9027,
+      "carrier_id": "washer-7",
+      "phase": "transfer",
+      "label": "带线转运",
+      "source": "config_estimate",
+      "lower_y_m": 0.15
+    },
+    {
+      "t_s": 57.9027,
+      "until_s": 58.2027,
+      "carrier_id": "washer-7",
+      "phase": "sync_align",
+      "label": "同步对准",
+      "source": "config_estimate",
+      "lower_y_m": 0.25
+    },
+    {
+      "t_s": 58.2027,
+      "until_s": 59.2027,
+      "carrier_id": "washer-7",
+      "phase": "insert",
+      "label": "插入",
+      "source": "config_estimate",
+      "lower_y_m": 0.325
+    },
+    {
+      "t_s": 59.2027,
+      "until_s": 59.5027,
+      "carrier_id": "washer-7",
+      "phase": "release",
+      "label": "松爪",
+      "source": "config_estimate",
+      "lower_y_m": 0.575
+    },
+    {
+      "t_s": 59.5027,
+      "until_s": 59.9027,
+      "carrier_id": "washer-7",
+      "phase": "retreat",
+      "label": "退出",
+      "source": "config_estimate",
+      "lower_y_m": 0.65
+    },
+    {
+      "t_s": 59.9027,
+      "until_s": 60.9027,
+      "carrier_id": "washer-7",
+      "phase": "reset",
+      "label": "关节复位",
+      "source": "config_estimate",
+      "lower_y_m": 0.75
+    },
+    {
+      "t_s": 66.3864,
+      "carrier_id": "washer-8",
+      "phase": "photo",
+      "label": "光电到位",
+      "lower_y_m": 0.0
+    },
+    {
+      "t_s": 66.3864,
+      "until_s": 66.9864,
+      "carrier_id": "washer-8",
+      "phase": "grasp",
+      "label": "抓线",
+      "source": "config_estimate",
+      "lower_y_m": 0.0
+    },
+    {
+      "t_s": 66.9864,
+      "until_s": 67.3864,
+      "carrier_id": "washer-8",
+      "phase": "transfer",
+      "label": "带线转运",
+      "source": "config_estimate",
+      "lower_y_m": 0.15
+    },
+    {
+      "t_s": 67.3864,
+      "until_s": 67.6864,
+      "carrier_id": "washer-8",
+      "phase": "sync_align",
+      "label": "同步对准",
+      "source": "config_estimate",
+      "lower_y_m": 0.25
+    },
+    {
+      "t_s": 67.6864,
+      "until_s": 68.6864,
+      "carrier_id": "washer-8",
+      "phase": "insert",
+      "label": "插入",
+      "source": "config_estimate",
+      "lower_y_m": 0.325
+    },
+    {
+      "t_s": 68.6864,
+      "until_s": 68.9864,
+      "carrier_id": "washer-8",
+      "phase": "release",
+      "label": "松爪",
+      "source": "config_estimate",
+      "lower_y_m": 0.575
+    },
+    {
+      "t_s": 68.9864,
+      "until_s": 69.3864,
+      "carrier_id": "washer-8",
+      "phase": "retreat",
+      "label": "退出",
+      "source": "config_estimate",
+      "lower_y_m": 0.65
+    },
+    {
+      "t_s": 69.3864,
+      "until_s": 70.3864,
+      "carrier_id": "washer-8",
+      "phase": "reset",
+      "label": "关节复位",
+      "source": "config_estimate",
+      "lower_y_m": 0.75
+    },
+    {
+      "t_s": 75.8702,
+      "carrier_id": "washer-9",
+      "phase": "photo",
+      "label": "光电到位",
+      "lower_y_m": 0.0
+    },
+    {
+      "t_s": 75.8702,
+      "until_s": 76.4702,
+      "carrier_id": "washer-9",
+      "phase": "grasp",
+      "label": "抓线",
+      "source": "config_estimate",
+      "lower_y_m": 0.0
+    },
+    {
+      "t_s": 76.4702,
+      "until_s": 76.8702,
+      "carrier_id": "washer-9",
+      "phase": "transfer",
+      "label": "带线转运",
+      "source": "config_estimate",
+      "lower_y_m": 0.15
+    },
+    {
+      "t_s": 76.8702,
+      "until_s": 77.1702,
+      "carrier_id": "washer-9",
+      "phase": "sync_align",
+      "label": "同步对准",
+      "source": "config_estimate",
+      "lower_y_m": 0.25
+    },
+    {
+      "t_s": 77.1702,
+      "until_s": 78.1702,
+      "carrier_id": "washer-9",
+      "phase": "insert",
+      "label": "插入",
+      "source": "config_estimate",
+      "lower_y_m": 0.325
+    },
+    {
+      "t_s": 78.1702,
+      "until_s": 78.4702,
+      "carrier_id": "washer-9",
+      "phase": "release",
+      "label": "松爪",
+      "source": "config_estimate",
+      "lower_y_m": 0.575
+    },
+    {
+      "t_s": 78.4702,
+      "until_s": 78.8702,
+      "carrier_id": "washer-9",
+      "phase": "retreat",
+      "label": "退出",
+      "source": "config_estimate",
+      "lower_y_m": 0.65
+    },
+    {
+      "t_s": 78.8702,
+      "until_s": 79.8702,
+      "carrier_id": "washer-9",
+      "phase": "reset",
+      "label": "关节复位",
+      "source": "config_estimate",
+      "lower_y_m": 0.75
+    },
+    {
+      "t_s": 85.354,
+      "carrier_id": "washer-10",
+      "phase": "photo",
+      "label": "光电到位",
+      "lower_y_m": 0.0
+    },
+    {
+      "t_s": 85.354,
+      "until_s": 85.954,
+      "carrier_id": "washer-10",
+      "phase": "grasp",
+      "label": "抓线",
+      "source": "config_estimate",
+      "lower_y_m": 0.0
+    },
+    {
+      "t_s": 85.954,
+      "until_s": 86.354,
+      "carrier_id": "washer-10",
+      "phase": "transfer",
+      "label": "带线转运",
+      "source": "config_estimate",
+      "lower_y_m": 0.15
+    },
+    {
+      "t_s": 86.354,
+      "until_s": 86.654,
+      "carrier_id": "washer-10",
+      "phase": "sync_align",
+      "label": "同步对准",
+      "source": "config_estimate",
+      "lower_y_m": 0.25
+    },
+    {
+      "t_s": 86.654,
+      "until_s": 87.654,
+      "carrier_id": "washer-10",
+      "phase": "insert",
+      "label": "插入",
+      "source": "config_estimate",
+      "lower_y_m": 0.325
+    },
+    {
+      "t_s": 87.654,
+      "until_s": 87.954,
+      "carrier_id": "washer-10",
+      "phase": "release",
+      "label": "松爪",
+      "source": "config_estimate",
+      "lower_y_m": 0.575
+    },
+    {
+      "t_s": 87.954,
+      "until_s": 88.354,
+      "carrier_id": "washer-10",
+      "phase": "retreat",
+      "label": "退出",
+      "source": "config_estimate",
+      "lower_y_m": 0.65
+    },
+    {
+      "t_s": 88.354,
+      "until_s": 89.354,
+      "carrier_id": "washer-10",
+      "phase": "reset",
+      "label": "关节复位",
+      "source": "config_estimate",
+      "lower_y_m": 0.75
+    },
+    {
+      "t_s": 94.8378,
+      "carrier_id": "washer-11",
+      "phase": "photo",
+      "label": "光电到位",
+      "lower_y_m": 0.0
+    },
+    {
+      "t_s": 94.8378,
+      "until_s": 95.4378,
+      "carrier_id": "washer-11",
+      "phase": "grasp",
+      "label": "抓线",
+      "source": "config_estimate",
+      "lower_y_m": 0.0
+    },
+    {
+      "t_s": 95.4378,
+      "until_s": 95.8378,
+      "carrier_id": "washer-11",
+      "phase": "transfer",
+      "label": "带线转运",
+      "source": "config_estimate",
+      "lower_y_m": 0.15
+    },
+    {
+      "t_s": 95.8378,
+      "until_s": 96.1378,
+      "carrier_id": "washer-11",
+      "phase": "sync_align",
+      "label": "同步对准",
+      "source": "config_estimate",
+      "lower_y_m": 0.25
+    },
+    {
+      "t_s": 96.1378,
+      "until_s": 97.1378,
+      "carrier_id": "washer-11",
+      "phase": "insert",
+      "label": "插入",
+      "source": "config_estimate",
+      "lower_y_m": 0.325
+    },
+    {
+      "t_s": 97.1378,
+      "until_s": 97.4378,
+      "carrier_id": "washer-11",
+      "phase": "release",
+      "label": "松爪",
+      "source": "config_estimate",
+      "lower_y_m": 0.575
+    },
+    {
+      "t_s": 97.4378,
+      "until_s": 97.8378,
+      "carrier_id": "washer-11",
+      "phase": "retreat",
+      "label": "退出",
+      "source": "config_estimate",
+      "lower_y_m": 0.65
+    },
+    {
+      "t_s": 97.8378,
+      "until_s": 98.8378,
+      "carrier_id": "washer-11",
+      "phase": "reset",
+      "label": "关节复位",
+      "source": "config_estimate",
+      "lower_y_m": 0.75
+    },
+    {
+      "t_s": 104.3215,
+      "carrier_id": "washer-12",
+      "phase": "photo",
+      "label": "光电到位",
+      "lower_y_m": 0.0
+    },
+    {
+      "t_s": 104.3215,
+      "until_s": 104.9215,
+      "carrier_id": "washer-12",
+      "phase": "grasp",
+      "label": "抓线",
+      "source": "config_estimate",
+      "lower_y_m": 0.0
+    },
+    {
+      "t_s": 104.9215,
+      "until_s": 105.3215,
+      "carrier_id": "washer-12",
+      "phase": "transfer",
+      "label": "带线转运",
+      "source": "config_estimate",
+      "lower_y_m": 0.15
+    },
+    {
+      "t_s": 105.3215,
+      "until_s": 105.6215,
+      "carrier_id": "washer-12",
+      "phase": "sync_align",
+      "label": "同步对准",
+      "source": "config_estimate",
+      "lower_y_m": 0.25
+    },
+    {
+      "t_s": 105.6215,
+      "until_s": 106.6215,
+      "carrier_id": "washer-12",
+      "phase": "insert",
+      "label": "插入",
+      "source": "config_estimate",
+      "lower_y_m": 0.325
+    },
+    {
+      "t_s": 106.6215,
+      "until_s": 106.9215,
+      "carrier_id": "washer-12",
+      "phase": "release",
+      "label": "松爪",
+      "source": "config_estimate",
+      "lower_y_m": 0.575
+    },
+    {
+      "t_s": 106.9215,
+      "until_s": 107.3215,
+      "carrier_id": "washer-12",
+      "phase": "retreat",
+      "label": "退出",
+      "source": "config_estimate",
+      "lower_y_m": 0.65
+    },
+    {
+      "t_s": 107.3215,
+      "until_s": 108.3215,
+      "carrier_id": "washer-12",
+      "phase": "reset",
+      "label": "关节复位",
+      "source": "config_estimate",
+      "lower_y_m": 0.75
+    }
+  ],
+  "track": [
+    {
+      "t_s": 0.0,
+      "line_y_m": 0.0,
+      "line_upper_y_m": 0.0
+    },
+    {
+      "t_s": 0.1,
+      "line_y_m": 0.025,
+      "line_upper_y_m": 0.025
+    },
+    {
+      "t_s": 0.2,
+      "line_y_m": 0.05,
+      "line_upper_y_m": 0.05
+    },
+    {
+      "t_s": 0.3,
+      "line_y_m": 0.075,
+      "line_upper_y_m": 0.075
+    },
+    {
+      "t_s": 0.4,
+      "line_y_m": 0.1,
+      "line_upper_y_m": 0.1
+    },
+    {
+      "t_s": 0.5,
+      "line_y_m": 0.125,
+      "line_upper_y_m": 0.125
+    },
+    {
+      "t_s": 0.6,
+      "line_y_m": 0.15,
+      "line_upper_y_m": 0.15
+    },
+    {
+      "t_s": 0.7,
+      "line_y_m": 0.175,
+      "line_upper_y_m": 0.175
+    },
+    {
+      "t_s": 0.8,
+      "line_y_m": 0.2,
+      "line_upper_y_m": 0.2
+    },
+    {
+      "t_s": 0.9,
+      "line_y_m": 0.225,
+      "line_upper_y_m": 0.225
+    },
+    {
+      "t_s": 1.0,
+      "line_y_m": 0.25,
+      "line_upper_y_m": 0.25
+    },
+    {
+      "t_s": 1.1,
+      "line_y_m": 0.275,
+      "line_upper_y_m": 0.275
+    },
+    {
+      "t_s": 1.2,
+      "line_y_m": 0.3,
+      "line_upper_y_m": 0.3
+    },
+    {
+      "t_s": 1.3,
+      "line_y_m": 0.325,
+      "line_upper_y_m": 0.325
+    },
+    {
+      "t_s": 1.4,
+      "line_y_m": 0.35,
+      "line_upper_y_m": 0.35
+    },
+    {
+      "t_s": 1.5,
+      "line_y_m": 0.375,
+      "line_upper_y_m": 0.375
+    },
+    {
+      "t_s": 1.6,
+      "line_y_m": 0.4,
+      "line_upper_y_m": 0.4
+    },
+    {
+      "t_s": 1.7,
+      "line_y_m": 0.425,
+      "line_upper_y_m": 0.425
+    },
+    {
+      "t_s": 1.8,
+      "line_y_m": 0.45,
+      "line_upper_y_m": 0.45
+    },
+    {
+      "t_s": 1.9,
+      "line_y_m": 0.475,
+      "line_upper_y_m": 0.475
+    },
+    {
+      "t_s": 2.0,
+      "line_y_m": 0.5,
+      "line_upper_y_m": 0.5
+    },
+    {
+      "t_s": 2.1,
+      "line_y_m": 0.525,
+      "line_upper_y_m": 0.525
+    },
+    {
+      "t_s": 2.2,
+      "line_y_m": 0.55,
+      "line_upper_y_m": 0.55
+    },
+    {
+      "t_s": 2.3,
+      "line_y_m": 0.575,
+      "line_upper_y_m": 0.575
+    },
+    {
+      "t_s": 2.4,
+      "line_y_m": 0.6,
+      "line_upper_y_m": 0.6
+    },
+    {
+      "t_s": 2.5,
+      "line_y_m": 0.625,
+      "line_upper_y_m": 0.625
+    },
+    {
+      "t_s": 2.6,
+      "line_y_m": 0.65,
+      "line_upper_y_m": 0.65
+    },
+    {
+      "t_s": 2.7,
+      "line_y_m": 0.675,
+      "line_upper_y_m": 0.675
+    },
+    {
+      "t_s": 2.8,
+      "line_y_m": 0.7,
+      "line_upper_y_m": 0.7
+    },
+    {
+      "t_s": 2.9,
+      "line_y_m": 0.725,
+      "line_upper_y_m": 0.725
+    },
+    {
+      "t_s": 3.0,
+      "line_y_m": 0.75,
+      "line_upper_y_m": 0.75
+    },
+    {
+      "t_s": 3.1,
+      "line_y_m": 0.775,
+      "line_upper_y_m": 0.775
+    },
+    {
+      "t_s": 3.2,
+      "line_y_m": 0.8,
+      "line_upper_y_m": 0.8
+    },
+    {
+      "t_s": 3.3,
+      "line_y_m": 0.825,
+      "line_upper_y_m": 0.825
+    },
+    {
+      "t_s": 3.4,
+      "line_y_m": 0.85,
+      "line_upper_y_m": 0.85
+    },
+    {
+      "t_s": 3.5,
+      "line_y_m": 0.875,
+      "line_upper_y_m": 0.875
+    },
+    {
+      "t_s": 3.6,
+      "line_y_m": 0.9,
+      "line_upper_y_m": 0.9
+    },
+    {
+      "t_s": 3.7,
+      "line_y_m": 0.925,
+      "line_upper_y_m": 0.925
+    },
+    {
+      "t_s": 3.8,
+      "line_y_m": 0.95,
+      "line_upper_y_m": 0.95
+    },
+    {
+      "t_s": 3.9,
+      "line_y_m": 0.975,
+      "line_upper_y_m": 0.975
+    },
+    {
+      "t_s": 4.0,
+      "line_y_m": 1.0,
+      "line_upper_y_m": 1.0
+    },
+    {
+      "t_s": 4.1,
+      "line_y_m": 1.025,
+      "line_upper_y_m": 1.025
+    },
+    {
+      "t_s": 4.2,
+      "line_y_m": 1.05,
+      "line_upper_y_m": 1.05
+    },
+    {
+      "t_s": 4.3,
+      "line_y_m": 1.075,
+      "line_upper_y_m": 1.075
+    },
+    {
+      "t_s": 4.4,
+      "line_y_m": 1.1,
+      "line_upper_y_m": 1.1
+    },
+    {
+      "t_s": 4.5,
+      "line_y_m": 1.125,
+      "line_upper_y_m": 1.125
+    },
+    {
+      "t_s": 4.6,
+      "line_y_m": 1.15,
+      "line_upper_y_m": 1.15
+    },
+    {
+      "t_s": 4.7,
+      "line_y_m": 1.175,
+      "line_upper_y_m": 1.175
+    },
+    {
+      "t_s": 4.8,
+      "line_y_m": 1.2,
+      "line_upper_y_m": 1.2
+    },
+    {
+      "t_s": 4.9,
+      "line_y_m": 1.225,
+      "line_upper_y_m": 1.225
+    },
+    {
+      "t_s": 5.0,
+      "line_y_m": 1.25,
+      "line_upper_y_m": 1.25
+    },
+    {
+      "t_s": 5.1,
+      "line_y_m": 1.275,
+      "line_upper_y_m": 1.275
+    },
+    {
+      "t_s": 5.2,
+      "line_y_m": 1.3,
+      "line_upper_y_m": 1.3
+    },
+    {
+      "t_s": 5.3,
+      "line_y_m": 1.325,
+      "line_upper_y_m": 1.325
+    },
+    {
+      "t_s": 5.4,
+      "line_y_m": 1.35,
+      "line_upper_y_m": 1.35
+    },
+    {
+      "t_s": 5.5,
+      "line_y_m": 1.375,
+      "line_upper_y_m": 1.375
+    },
+    {
+      "t_s": 5.6,
+      "line_y_m": 1.4,
+      "line_upper_y_m": 1.4
+    },
+    {
+      "t_s": 5.7,
+      "line_y_m": 1.425,
+      "line_upper_y_m": 1.425
+    },
+    {
+      "t_s": 5.8,
+      "line_y_m": 1.45,
+      "line_upper_y_m": 1.45
+    },
+    {
+      "t_s": 5.9,
+      "line_y_m": 1.475,
+      "line_upper_y_m": 1.475
+    },
+    {
+      "t_s": 6.0,
+      "line_y_m": 1.5,
+      "line_upper_y_m": 1.5
+    },
+    {
+      "t_s": 6.1,
+      "line_y_m": 1.525,
+      "line_upper_y_m": 1.525
+    },
+    {
+      "t_s": 6.2,
+      "line_y_m": 1.55,
+      "line_upper_y_m": 1.55
+    },
+    {
+      "t_s": 6.3,
+      "line_y_m": 1.575,
+      "line_upper_y_m": 1.575
+    },
+    {
+      "t_s": 6.4,
+      "line_y_m": 1.6,
+      "line_upper_y_m": 1.6
+    },
+    {
+      "t_s": 6.5,
+      "line_y_m": 1.625,
+      "line_upper_y_m": 1.625
+    },
+    {
+      "t_s": 6.6,
+      "line_y_m": 1.65,
+      "line_upper_y_m": 1.65
+    },
+    {
+      "t_s": 6.7,
+      "line_y_m": 1.675,
+      "line_upper_y_m": 1.675
+    },
+    {
+      "t_s": 6.8,
+      "line_y_m": 1.7,
+      "line_upper_y_m": 1.7
+    },
+    {
+      "t_s": 6.9,
+      "line_y_m": 1.725,
+      "line_upper_y_m": 1.725
+    },
+    {
+      "t_s": 7.0,
+      "line_y_m": 1.75,
+      "line_upper_y_m": 1.75
+    },
+    {
+      "t_s": 7.1,
+      "line_y_m": 1.775,
+      "line_upper_y_m": 1.775
+    },
+    {
+      "t_s": 7.2,
+      "line_y_m": 1.8,
+      "line_upper_y_m": 1.8
+    },
+    {
+      "t_s": 7.3,
+      "line_y_m": 1.825,
+      "line_upper_y_m": 1.825
+    },
+    {
+      "t_s": 7.4,
+      "line_y_m": 1.85,
+      "line_upper_y_m": 1.85
+    },
+    {
+      "t_s": 7.5,
+      "line_y_m": 1.875,
+      "line_upper_y_m": 1.875
+    },
+    {
+      "t_s": 7.6,
+      "line_y_m": 1.9,
+      "line_upper_y_m": 1.9
+    },
+    {
+      "t_s": 7.7,
+      "line_y_m": 1.925,
+      "line_upper_y_m": 1.925
+    },
+    {
+      "t_s": 7.8,
+      "line_y_m": 1.95,
+      "line_upper_y_m": 1.95
+    },
+    {
+      "t_s": 7.9,
+      "line_y_m": 1.975,
+      "line_upper_y_m": 1.975
+    },
+    {
+      "t_s": 8.0,
+      "line_y_m": 2.0,
+      "line_upper_y_m": 2.0
+    },
+    {
+      "t_s": 8.1,
+      "line_y_m": 2.025,
+      "line_upper_y_m": 2.025
+    },
+    {
+      "t_s": 8.2,
+      "line_y_m": 2.05,
+      "line_upper_y_m": 2.05
+    },
+    {
+      "t_s": 8.3,
+      "line_y_m": 2.075,
+      "line_upper_y_m": 2.075
+    },
+    {
+      "t_s": 8.4,
+      "line_y_m": 2.1,
+      "line_upper_y_m": 2.1
+    },
+    {
+      "t_s": 8.5,
+      "line_y_m": 2.125,
+      "line_upper_y_m": 2.125
+    },
+    {
+      "t_s": 8.6,
+      "line_y_m": 2.15,
+      "line_upper_y_m": 2.15
+    },
+    {
+      "t_s": 8.7,
+      "line_y_m": 2.175,
+      "line_upper_y_m": 2.175
+    },
+    {
+      "t_s": 8.8,
+      "line_y_m": 2.2,
+      "line_upper_y_m": 2.2
+    },
+    {
+      "t_s": 8.9,
+      "line_y_m": 2.225,
+      "line_upper_y_m": 2.225
+    },
+    {
+      "t_s": 9.0,
+      "line_y_m": 2.25,
+      "line_upper_y_m": 2.25
+    },
+    {
+      "t_s": 9.1,
+      "line_y_m": 2.275,
+      "line_upper_y_m": 2.275
+    },
+    {
+      "t_s": 9.2,
+      "line_y_m": 2.3,
+      "line_upper_y_m": 2.3
+    },
+    {
+      "t_s": 9.3,
+      "line_y_m": 2.325,
+      "line_upper_y_m": 2.325
+    },
+    {
+      "t_s": 9.4,
+      "line_y_m": 2.35,
+      "line_upper_y_m": 2.35
+    },
+    {
+      "t_s": 9.5,
+      "line_y_m": 2.375,
+      "line_upper_y_m": 2.375
+    },
+    {
+      "t_s": 9.6,
+      "line_y_m": 2.4,
+      "line_upper_y_m": 2.4
+    },
+    {
+      "t_s": 9.7,
+      "line_y_m": 2.425,
+      "line_upper_y_m": 2.425
+    },
+    {
+      "t_s": 9.8,
+      "line_y_m": 2.45,
+      "line_upper_y_m": 2.45
+    },
+    {
+      "t_s": 9.9,
+      "line_y_m": 2.475,
+      "line_upper_y_m": 2.475
+    },
+    {
+      "t_s": 10.0,
+      "line_y_m": 2.5,
+      "line_upper_y_m": 2.5
+    },
+    {
+      "t_s": 10.1,
+      "line_y_m": 2.525,
+      "line_upper_y_m": 2.525
+    },
+    {
+      "t_s": 10.2,
+      "line_y_m": 2.55,
+      "line_upper_y_m": 2.55
+    },
+    {
+      "t_s": 10.3,
+      "line_y_m": 2.575,
+      "line_upper_y_m": 2.575
+    },
+    {
+      "t_s": 10.4,
+      "line_y_m": 2.6,
+      "line_upper_y_m": 2.6
+    },
+    {
+      "t_s": 10.5,
+      "line_y_m": 2.625,
+      "line_upper_y_m": 2.625
+    },
+    {
+      "t_s": 10.6,
+      "line_y_m": 2.65,
+      "line_upper_y_m": 2.65
+    },
+    {
+      "t_s": 10.7,
+      "line_y_m": 2.675,
+      "line_upper_y_m": 2.675
+    },
+    {
+      "t_s": 10.8,
+      "line_y_m": 2.7,
+      "line_upper_y_m": 2.7
+    },
+    {
+      "t_s": 10.9,
+      "line_y_m": 2.725,
+      "line_upper_y_m": 2.725
+    },
+    {
+      "t_s": 11.0,
+      "line_y_m": 2.75,
+      "line_upper_y_m": 2.75
+    },
+    {
+      "t_s": 11.1,
+      "line_y_m": 2.775,
+      "line_upper_y_m": 2.775
+    },
+    {
+      "t_s": 11.2,
+      "line_y_m": 2.8,
+      "line_upper_y_m": 2.8
+    },
+    {
+      "t_s": 11.3,
+      "line_y_m": 2.825,
+      "line_upper_y_m": 2.825
+    },
+    {
+      "t_s": 11.4,
+      "line_y_m": 2.85,
+      "line_upper_y_m": 2.85
+    },
+    {
+      "t_s": 11.5,
+      "line_y_m": 2.875,
+      "line_upper_y_m": 2.875
+    },
+    {
+      "t_s": 11.6,
+      "line_y_m": 2.9,
+      "line_upper_y_m": 2.9
+    },
+    {
+      "t_s": 11.7,
+      "line_y_m": 2.925,
+      "line_upper_y_m": 2.925
+    },
+    {
+      "t_s": 11.8,
+      "line_y_m": 2.95,
+      "line_upper_y_m": 2.95
+    },
+    {
+      "t_s": 11.9,
+      "line_y_m": 2.975,
+      "line_upper_y_m": 2.975
+    },
+    {
+      "t_s": 12.0,
+      "line_y_m": 3.0,
+      "line_upper_y_m": 3.0
+    },
+    {
+      "t_s": 12.1,
+      "line_y_m": 3.025,
+      "line_upper_y_m": 3.025
+    },
+    {
+      "t_s": 12.2,
+      "line_y_m": 3.05,
+      "line_upper_y_m": 3.05
+    },
+    {
+      "t_s": 12.3,
+      "line_y_m": 3.075,
+      "line_upper_y_m": 3.075
+    },
+    {
+      "t_s": 12.4,
+      "line_y_m": 3.1,
+      "line_upper_y_m": 3.1
+    },
+    {
+      "t_s": 12.5,
+      "line_y_m": 3.125,
+      "line_upper_y_m": 3.125
+    },
+    {
+      "t_s": 12.6,
+      "line_y_m": 3.15,
+      "line_upper_y_m": 3.15
+    },
+    {
+      "t_s": 12.7,
+      "line_y_m": 3.175,
+      "line_upper_y_m": 3.175
+    },
+    {
+      "t_s": 12.8,
+      "line_y_m": 3.2,
+      "line_upper_y_m": 3.2
+    },
+    {
+      "t_s": 12.9,
+      "line_y_m": 3.225,
+      "line_upper_y_m": 3.225
+    },
+    {
+      "t_s": 13.0,
+      "line_y_m": 3.25,
+      "line_upper_y_m": 3.25
+    },
+    {
+      "t_s": 13.1,
+      "line_y_m": 3.275,
+      "line_upper_y_m": 3.275
+    },
+    {
+      "t_s": 13.2,
+      "line_y_m": 3.3,
+      "line_upper_y_m": 3.3
+    },
+    {
+      "t_s": 13.3,
+      "line_y_m": 3.325,
+      "line_upper_y_m": 3.325
+    },
+    {
+      "t_s": 13.4,
+      "line_y_m": 3.35,
+      "line_upper_y_m": 3.35
+    },
+    {
+      "t_s": 13.5,
+      "line_y_m": 3.375,
+      "line_upper_y_m": 3.375
+    },
+    {
+      "t_s": 13.6,
+      "line_y_m": 3.4,
+      "line_upper_y_m": 3.4
+    },
+    {
+      "t_s": 13.7,
+      "line_y_m": 3.425,
+      "line_upper_y_m": 3.425
+    },
+    {
+      "t_s": 13.8,
+      "line_y_m": 3.45,
+      "line_upper_y_m": 3.45
+    },
+    {
+      "t_s": 13.9,
+      "line_y_m": 3.475,
+      "line_upper_y_m": 3.475
+    },
+    {
+      "t_s": 14.0,
+      "line_y_m": 3.5,
+      "line_upper_y_m": 3.5
+    },
+    {
+      "t_s": 14.1,
+      "line_y_m": 3.525,
+      "line_upper_y_m": 3.525
+    },
+    {
+      "t_s": 14.2,
+      "line_y_m": 3.55,
+      "line_upper_y_m": 3.55
+    },
+    {
+      "t_s": 14.3,
+      "line_y_m": 3.575,
+      "line_upper_y_m": 3.575
+    },
+    {
+      "t_s": 14.4,
+      "line_y_m": 3.6,
+      "line_upper_y_m": 3.6
+    },
+    {
+      "t_s": 14.5,
+      "line_y_m": 3.625,
+      "line_upper_y_m": 3.625
+    },
+    {
+      "t_s": 14.6,
+      "line_y_m": 3.65,
+      "line_upper_y_m": 3.65
+    },
+    {
+      "t_s": 14.7,
+      "line_y_m": 3.675,
+      "line_upper_y_m": 3.675
+    },
+    {
+      "t_s": 14.8,
+      "line_y_m": 3.7,
+      "line_upper_y_m": 3.7
+    },
+    {
+      "t_s": 14.9,
+      "line_y_m": 3.725,
+      "line_upper_y_m": 3.725
+    },
+    {
+      "t_s": 15.0,
+      "line_y_m": 3.75,
+      "line_upper_y_m": 3.75
+    },
+    {
+      "t_s": 15.1,
+      "line_y_m": 3.775,
+      "line_upper_y_m": 3.775
+    },
+    {
+      "t_s": 15.2,
+      "line_y_m": 3.8,
+      "line_upper_y_m": 3.8
+    },
+    {
+      "t_s": 15.3,
+      "line_y_m": 3.825,
+      "line_upper_y_m": 3.825
+    },
+    {
+      "t_s": 15.4,
+      "line_y_m": 3.85,
+      "line_upper_y_m": 3.85
+    },
+    {
+      "t_s": 15.5,
+      "line_y_m": 3.875,
+      "line_upper_y_m": 3.875
+    },
+    {
+      "t_s": 15.6,
+      "line_y_m": 3.9,
+      "line_upper_y_m": 3.9
+    },
+    {
+      "t_s": 15.7,
+      "line_y_m": 3.925,
+      "line_upper_y_m": 3.925
+    },
+    {
+      "t_s": 15.8,
+      "line_y_m": 3.95,
+      "line_upper_y_m": 3.95
+    },
+    {
+      "t_s": 15.9,
+      "line_y_m": 3.975,
+      "line_upper_y_m": 3.975
+    },
+    {
+      "t_s": 16.0,
+      "line_y_m": 4.0,
+      "line_upper_y_m": 4.0
+    },
+    {
+      "t_s": 16.1,
+      "line_y_m": 4.025,
+      "line_upper_y_m": 4.025
+    },
+    {
+      "t_s": 16.2,
+      "line_y_m": 4.05,
+      "line_upper_y_m": 4.05
+    },
+    {
+      "t_s": 16.3,
+      "line_y_m": 4.075,
+      "line_upper_y_m": 4.075
+    },
+    {
+      "t_s": 16.4,
+      "line_y_m": 4.1,
+      "line_upper_y_m": 4.1
+    },
+    {
+      "t_s": 16.5,
+      "line_y_m": 4.125,
+      "line_upper_y_m": 4.125
+    },
+    {
+      "t_s": 16.6,
+      "line_y_m": 4.15,
+      "line_upper_y_m": 4.15
+    },
+    {
+      "t_s": 16.7,
+      "line_y_m": 4.175,
+      "line_upper_y_m": 4.175
+    },
+    {
+      "t_s": 16.8,
+      "line_y_m": 4.2,
+      "line_upper_y_m": 4.2
+    },
+    {
+      "t_s": 16.9,
+      "line_y_m": 4.225,
+      "line_upper_y_m": 4.225
+    },
+    {
+      "t_s": 17.0,
+      "line_y_m": 4.25,
+      "line_upper_y_m": 4.25
+    },
+    {
+      "t_s": 17.1,
+      "line_y_m": 4.275,
+      "line_upper_y_m": 4.275
+    },
+    {
+      "t_s": 17.2,
+      "line_y_m": 4.3,
+      "line_upper_y_m": 4.3
+    },
+    {
+      "t_s": 17.3,
+      "line_y_m": 4.325,
+      "line_upper_y_m": 4.325
+    },
+    {
+      "t_s": 17.4,
+      "line_y_m": 4.35,
+      "line_upper_y_m": 4.35
+    },
+    {
+      "t_s": 17.5,
+      "line_y_m": 4.375,
+      "line_upper_y_m": 4.375
+    },
+    {
+      "t_s": 17.6,
+      "line_y_m": 4.4,
+      "line_upper_y_m": 4.4
+    },
+    {
+      "t_s": 17.7,
+      "line_y_m": 4.425,
+      "line_upper_y_m": 4.425
+    },
+    {
+      "t_s": 17.8,
+      "line_y_m": 4.45,
+      "line_upper_y_m": 4.45
+    },
+    {
+      "t_s": 17.9,
+      "line_y_m": 4.475,
+      "line_upper_y_m": 4.475
+    },
+    {
+      "t_s": 18.0,
+      "line_y_m": 4.5,
+      "line_upper_y_m": 4.5
+    },
+    {
+      "t_s": 18.1,
+      "line_y_m": 4.525,
+      "line_upper_y_m": 4.525
+    },
+    {
+      "t_s": 18.2,
+      "line_y_m": 4.55,
+      "line_upper_y_m": 4.55
+    },
+    {
+      "t_s": 18.3,
+      "line_y_m": 4.575,
+      "line_upper_y_m": 4.575
+    },
+    {
+      "t_s": 18.4,
+      "line_y_m": 4.6,
+      "line_upper_y_m": 4.6
+    },
+    {
+      "t_s": 18.5,
+      "line_y_m": 4.625,
+      "line_upper_y_m": 4.625
+    },
+    {
+      "t_s": 18.6,
+      "line_y_m": 4.65,
+      "line_upper_y_m": 4.65
+    },
+    {
+      "t_s": 18.7,
+      "line_y_m": 4.675,
+      "line_upper_y_m": 4.675
+    },
+    {
+      "t_s": 18.8,
+      "line_y_m": 4.7,
+      "line_upper_y_m": 4.7
+    },
+    {
+      "t_s": 18.9,
+      "line_y_m": 4.725,
+      "line_upper_y_m": 4.725
+    },
+    {
+      "t_s": 19.0,
+      "line_y_m": 4.75,
+      "line_upper_y_m": 4.75
+    },
+    {
+      "t_s": 19.1,
+      "line_y_m": 4.775,
+      "line_upper_y_m": 4.775
+    },
+    {
+      "t_s": 19.2,
+      "line_y_m": 4.8,
+      "line_upper_y_m": 4.8
+    },
+    {
+      "t_s": 19.3,
+      "line_y_m": 4.825,
+      "line_upper_y_m": 4.825
+    },
+    {
+      "t_s": 19.4,
+      "line_y_m": 4.85,
+      "line_upper_y_m": 4.85
+    },
+    {
+      "t_s": 19.5,
+      "line_y_m": 4.875,
+      "line_upper_y_m": 4.875
+    },
+    {
+      "t_s": 19.6,
+      "line_y_m": 4.9,
+      "line_upper_y_m": 4.9
+    },
+    {
+      "t_s": 19.7,
+      "line_y_m": 4.925,
+      "line_upper_y_m": 4.925
+    },
+    {
+      "t_s": 19.8,
+      "line_y_m": 4.95,
+      "line_upper_y_m": 4.95
+    },
+    {
+      "t_s": 19.9,
+      "line_y_m": 4.975,
+      "line_upper_y_m": 4.975
+    },
+    {
+      "t_s": 20.0,
+      "line_y_m": 5.0,
+      "line_upper_y_m": 5.0
+    },
+    {
+      "t_s": 20.1,
+      "line_y_m": 5.025,
+      "line_upper_y_m": 5.025
+    },
+    {
+      "t_s": 20.2,
+      "line_y_m": 5.05,
+      "line_upper_y_m": 5.05
+    },
+    {
+      "t_s": 20.3,
+      "line_y_m": 5.075,
+      "line_upper_y_m": 5.075
+    },
+    {
+      "t_s": 20.4,
+      "line_y_m": 5.1,
+      "line_upper_y_m": 5.1
+    },
+    {
+      "t_s": 20.5,
+      "line_y_m": 5.125,
+      "line_upper_y_m": 5.125
+    },
+    {
+      "t_s": 20.6,
+      "line_y_m": 5.15,
+      "line_upper_y_m": 5.15
+    },
+    {
+      "t_s": 20.7,
+      "line_y_m": 5.175,
+      "line_upper_y_m": 5.175
+    },
+    {
+      "t_s": 20.8,
+      "line_y_m": 5.2,
+      "line_upper_y_m": 5.2
+    },
+    {
+      "t_s": 20.9,
+      "line_y_m": 5.225,
+      "line_upper_y_m": 5.225
+    },
+    {
+      "t_s": 21.0,
+      "line_y_m": 5.25,
+      "line_upper_y_m": 5.25
+    },
+    {
+      "t_s": 21.1,
+      "line_y_m": 5.275,
+      "line_upper_y_m": 5.275
+    },
+    {
+      "t_s": 21.2,
+      "line_y_m": 5.3,
+      "line_upper_y_m": 5.3
+    },
+    {
+      "t_s": 21.3,
+      "line_y_m": 5.325,
+      "line_upper_y_m": 5.325
+    },
+    {
+      "t_s": 21.4,
+      "line_y_m": 5.35,
+      "line_upper_y_m": 5.35
+    },
+    {
+      "t_s": 21.5,
+      "line_y_m": 5.375,
+      "line_upper_y_m": 5.375
+    },
+    {
+      "t_s": 21.6,
+      "line_y_m": 5.4,
+      "line_upper_y_m": 5.4
+    },
+    {
+      "t_s": 21.7,
+      "line_y_m": 5.425,
+      "line_upper_y_m": 5.425
+    },
+    {
+      "t_s": 21.8,
+      "line_y_m": 5.45,
+      "line_upper_y_m": 5.45
+    },
+    {
+      "t_s": 21.9,
+      "line_y_m": 5.475,
+      "line_upper_y_m": 5.475
+    },
+    {
+      "t_s": 22.0,
+      "line_y_m": 5.5,
+      "line_upper_y_m": 5.5
+    },
+    {
+      "t_s": 22.1,
+      "line_y_m": 5.525,
+      "line_upper_y_m": 5.525
+    },
+    {
+      "t_s": 22.2,
+      "line_y_m": 5.55,
+      "line_upper_y_m": 5.55
+    },
+    {
+      "t_s": 22.3,
+      "line_y_m": 5.575,
+      "line_upper_y_m": 5.575
+    },
+    {
+      "t_s": 22.4,
+      "line_y_m": 5.6,
+      "line_upper_y_m": 5.6
+    },
+    {
+      "t_s": 22.5,
+      "line_y_m": 5.625,
+      "line_upper_y_m": 5.625
+    },
+    {
+      "t_s": 22.6,
+      "line_y_m": 5.65,
+      "line_upper_y_m": 5.65
+    },
+    {
+      "t_s": 22.7,
+      "line_y_m": 5.675,
+      "line_upper_y_m": 5.675
+    },
+    {
+      "t_s": 22.8,
+      "line_y_m": 5.7,
+      "line_upper_y_m": 5.7
+    },
+    {
+      "t_s": 22.9,
+      "line_y_m": 5.725,
+      "line_upper_y_m": 5.725
+    },
+    {
+      "t_s": 23.0,
+      "line_y_m": 5.75,
+      "line_upper_y_m": 5.75
+    },
+    {
+      "t_s": 23.1,
+      "line_y_m": 5.775,
+      "line_upper_y_m": 5.775
+    },
+    {
+      "t_s": 23.2,
+      "line_y_m": 5.8,
+      "line_upper_y_m": 5.8
+    },
+    {
+      "t_s": 23.3,
+      "line_y_m": 5.825,
+      "line_upper_y_m": 5.825
+    },
+    {
+      "t_s": 23.4,
+      "line_y_m": 5.85,
+      "line_upper_y_m": 5.85
+    },
+    {
+      "t_s": 23.5,
+      "line_y_m": 5.875,
+      "line_upper_y_m": 5.875
+    },
+    {
+      "t_s": 23.6,
+      "line_y_m": 5.9,
+      "line_upper_y_m": 5.9
+    },
+    {
+      "t_s": 23.7,
+      "line_y_m": 5.925,
+      "line_upper_y_m": 5.925
+    },
+    {
+      "t_s": 23.8,
+      "line_y_m": 5.95,
+      "line_upper_y_m": 5.95
+    },
+    {
+      "t_s": 23.9,
+      "line_y_m": 5.975,
+      "line_upper_y_m": 5.975
+    },
+    {
+      "t_s": 24.0,
+      "line_y_m": 6.0,
+      "line_upper_y_m": 6.0
+    },
+    {
+      "t_s": 24.1,
+      "line_y_m": 6.025,
+      "line_upper_y_m": 6.025
+    },
+    {
+      "t_s": 24.2,
+      "line_y_m": 6.05,
+      "line_upper_y_m": 6.05
+    },
+    {
+      "t_s": 24.3,
+      "line_y_m": 6.075,
+      "line_upper_y_m": 6.075
+    },
+    {
+      "t_s": 24.4,
+      "line_y_m": 6.1,
+      "line_upper_y_m": 6.1
+    },
+    {
+      "t_s": 24.5,
+      "line_y_m": 6.125,
+      "line_upper_y_m": 6.125
+    },
+    {
+      "t_s": 24.6,
+      "line_y_m": 6.15,
+      "line_upper_y_m": 6.15
+    },
+    {
+      "t_s": 24.7,
+      "line_y_m": 6.175,
+      "line_upper_y_m": 6.175
+    },
+    {
+      "t_s": 24.8,
+      "line_y_m": 6.2,
+      "line_upper_y_m": 6.2
+    },
+    {
+      "t_s": 24.9,
+      "line_y_m": 6.225,
+      "line_upper_y_m": 6.225
+    },
+    {
+      "t_s": 25.0,
+      "line_y_m": 6.25,
+      "line_upper_y_m": 6.25
+    },
+    {
+      "t_s": 25.1,
+      "line_y_m": 6.275,
+      "line_upper_y_m": 6.275
+    },
+    {
+      "t_s": 25.2,
+      "line_y_m": 6.3,
+      "line_upper_y_m": 6.3
+    },
+    {
+      "t_s": 25.3,
+      "line_y_m": 6.325,
+      "line_upper_y_m": 6.325
+    },
+    {
+      "t_s": 25.4,
+      "line_y_m": 6.35,
+      "line_upper_y_m": 6.35
+    },
+    {
+      "t_s": 25.5,
+      "line_y_m": 6.375,
+      "line_upper_y_m": 6.375
+    },
+    {
+      "t_s": 25.6,
+      "line_y_m": 6.4,
+      "line_upper_y_m": 6.4
+    },
+    {
+      "t_s": 25.7,
+      "line_y_m": 6.425,
+      "line_upper_y_m": 6.425
+    },
+    {
+      "t_s": 25.8,
+      "line_y_m": 6.45,
+      "line_upper_y_m": 6.45
+    },
+    {
+      "t_s": 25.9,
+      "line_y_m": 6.475,
+      "line_upper_y_m": 6.475
+    },
+    {
+      "t_s": 26.0,
+      "line_y_m": 6.5,
+      "line_upper_y_m": 6.5
+    },
+    {
+      "t_s": 26.1,
+      "line_y_m": 6.525,
+      "line_upper_y_m": 6.525
+    },
+    {
+      "t_s": 26.2,
+      "line_y_m": 6.55,
+      "line_upper_y_m": 6.55
+    },
+    {
+      "t_s": 26.3,
+      "line_y_m": 6.575,
+      "line_upper_y_m": 6.575
+    },
+    {
+      "t_s": 26.4,
+      "line_y_m": 6.6,
+      "line_upper_y_m": 6.6
+    },
+    {
+      "t_s": 26.5,
+      "line_y_m": 6.625,
+      "line_upper_y_m": 6.625
+    },
+    {
+      "t_s": 26.6,
+      "line_y_m": 6.65,
+      "line_upper_y_m": 6.65
+    },
+    {
+      "t_s": 26.7,
+      "line_y_m": 6.675,
+      "line_upper_y_m": 6.675
+    },
+    {
+      "t_s": 26.8,
+      "line_y_m": 6.7,
+      "line_upper_y_m": 6.7
+    },
+    {
+      "t_s": 26.9,
+      "line_y_m": 6.725,
+      "line_upper_y_m": 6.725
+    },
+    {
+      "t_s": 27.0,
+      "line_y_m": 6.75,
+      "line_upper_y_m": 6.75
+    },
+    {
+      "t_s": 27.1,
+      "line_y_m": 6.775,
+      "line_upper_y_m": 6.775
+    },
+    {
+      "t_s": 27.2,
+      "line_y_m": 6.8,
+      "line_upper_y_m": 6.8
+    },
+    {
+      "t_s": 27.3,
+      "line_y_m": 6.825,
+      "line_upper_y_m": 6.825
+    },
+    {
+      "t_s": 27.4,
+      "line_y_m": 6.85,
+      "line_upper_y_m": 6.85
+    },
+    {
+      "t_s": 27.5,
+      "line_y_m": 6.875,
+      "line_upper_y_m": 6.875
+    },
+    {
+      "t_s": 27.6,
+      "line_y_m": 6.9,
+      "line_upper_y_m": 6.9
+    },
+    {
+      "t_s": 27.7,
+      "line_y_m": 6.925,
+      "line_upper_y_m": 6.925
+    },
+    {
+      "t_s": 27.8,
+      "line_y_m": 6.95,
+      "line_upper_y_m": 6.95
+    },
+    {
+      "t_s": 27.9,
+      "line_y_m": 6.975,
+      "line_upper_y_m": 6.975
+    },
+    {
+      "t_s": 28.0,
+      "line_y_m": 7.0,
+      "line_upper_y_m": 7.0
+    },
+    {
+      "t_s": 28.1,
+      "line_y_m": 7.025,
+      "line_upper_y_m": 7.025
+    },
+    {
+      "t_s": 28.2,
+      "line_y_m": 7.05,
+      "line_upper_y_m": 7.05
+    },
+    {
+      "t_s": 28.3,
+      "line_y_m": 7.075,
+      "line_upper_y_m": 7.075
+    },
+    {
+      "t_s": 28.4,
+      "line_y_m": 7.1,
+      "line_upper_y_m": 7.1
+    },
+    {
+      "t_s": 28.5,
+      "line_y_m": 7.125,
+      "line_upper_y_m": 7.125
+    },
+    {
+      "t_s": 28.6,
+      "line_y_m": 7.15,
+      "line_upper_y_m": 7.15
+    },
+    {
+      "t_s": 28.7,
+      "line_y_m": 7.175,
+      "line_upper_y_m": 7.175
+    },
+    {
+      "t_s": 28.8,
+      "line_y_m": 7.2,
+      "line_upper_y_m": 7.2
+    },
+    {
+      "t_s": 28.9,
+      "line_y_m": 7.225,
+      "line_upper_y_m": 7.225
+    },
+    {
+      "t_s": 29.0,
+      "line_y_m": 7.25,
+      "line_upper_y_m": 7.25
+    },
+    {
+      "t_s": 29.1,
+      "line_y_m": 7.275,
+      "line_upper_y_m": 7.275
+    },
+    {
+      "t_s": 29.2,
+      "line_y_m": 7.3,
+      "line_upper_y_m": 7.3
+    },
+    {
+      "t_s": 29.3,
+      "line_y_m": 7.325,
+      "line_upper_y_m": 7.325
+    },
+    {
+      "t_s": 29.4,
+      "line_y_m": 7.35,
+      "line_upper_y_m": 7.35
+    },
+    {
+      "t_s": 29.5,
+      "line_y_m": 7.375,
+      "line_upper_y_m": 7.375
+    },
+    {
+      "t_s": 29.6,
+      "line_y_m": 7.4,
+      "line_upper_y_m": 7.4
+    },
+    {
+      "t_s": 29.7,
+      "line_y_m": 7.425,
+      "line_upper_y_m": 7.425
+    },
+    {
+      "t_s": 29.8,
+      "line_y_m": 7.45,
+      "line_upper_y_m": 7.45
+    },
+    {
+      "t_s": 29.9,
+      "line_y_m": 7.475,
+      "line_upper_y_m": 7.475
+    },
+    {
+      "t_s": 30.0,
+      "line_y_m": 7.5,
+      "line_upper_y_m": 7.5
+    },
+    {
+      "t_s": 30.1,
+      "line_y_m": 7.525,
+      "line_upper_y_m": 7.525
+    },
+    {
+      "t_s": 30.2,
+      "line_y_m": 7.55,
+      "line_upper_y_m": 7.55
+    },
+    {
+      "t_s": 30.3,
+      "line_y_m": 7.575,
+      "line_upper_y_m": 7.575
+    },
+    {
+      "t_s": 30.4,
+      "line_y_m": 7.6,
+      "line_upper_y_m": 7.6
+    },
+    {
+      "t_s": 30.5,
+      "line_y_m": 7.625,
+      "line_upper_y_m": 7.625
+    },
+    {
+      "t_s": 30.6,
+      "line_y_m": 7.65,
+      "line_upper_y_m": 7.65
+    },
+    {
+      "t_s": 30.7,
+      "line_y_m": 7.675,
+      "line_upper_y_m": 7.675
+    },
+    {
+      "t_s": 30.8,
+      "line_y_m": 7.7,
+      "line_upper_y_m": 7.7
+    },
+    {
+      "t_s": 30.9,
+      "line_y_m": 7.725,
+      "line_upper_y_m": 7.725
+    },
+    {
+      "t_s": 31.0,
+      "line_y_m": 7.75,
+      "line_upper_y_m": 7.75
+    },
+    {
+      "t_s": 31.1,
+      "line_y_m": 7.775,
+      "line_upper_y_m": 7.775
+    },
+    {
+      "t_s": 31.2,
+      "line_y_m": 7.8,
+      "line_upper_y_m": 7.8
+    },
+    {
+      "t_s": 31.3,
+      "line_y_m": 7.825,
+      "line_upper_y_m": 7.825
+    },
+    {
+      "t_s": 31.4,
+      "line_y_m": 7.85,
+      "line_upper_y_m": 7.85
+    },
+    {
+      "t_s": 31.5,
+      "line_y_m": 7.875,
+      "line_upper_y_m": 7.875
+    },
+    {
+      "t_s": 31.6,
+      "line_y_m": 7.9,
+      "line_upper_y_m": 7.9
+    },
+    {
+      "t_s": 31.7,
+      "line_y_m": 7.925,
+      "line_upper_y_m": 7.925
+    },
+    {
+      "t_s": 31.8,
+      "line_y_m": 7.95,
+      "line_upper_y_m": 7.95
+    },
+    {
+      "t_s": 31.9,
+      "line_y_m": 7.975,
+      "line_upper_y_m": 7.975
+    },
+    {
+      "t_s": 32.0,
+      "line_y_m": 8.0,
+      "line_upper_y_m": 8.0
+    },
+    {
+      "t_s": 32.1,
+      "line_y_m": 8.025,
+      "line_upper_y_m": 8.025
+    },
+    {
+      "t_s": 32.2,
+      "line_y_m": 8.05,
+      "line_upper_y_m": 8.05
+    },
+    {
+      "t_s": 32.3,
+      "line_y_m": 8.075,
+      "line_upper_y_m": 8.075
+    },
+    {
+      "t_s": 32.4,
+      "line_y_m": 8.1,
+      "line_upper_y_m": 8.1
+    },
+    {
+      "t_s": 32.5,
+      "line_y_m": 8.125,
+      "line_upper_y_m": 8.125
+    },
+    {
+      "t_s": 32.6,
+      "line_y_m": 8.15,
+      "line_upper_y_m": 8.15
+    },
+    {
+      "t_s": 32.7,
+      "line_y_m": 8.175,
+      "line_upper_y_m": 8.175
+    },
+    {
+      "t_s": 32.8,
+      "line_y_m": 8.2,
+      "line_upper_y_m": 8.2
+    },
+    {
+      "t_s": 32.9,
+      "line_y_m": 8.225,
+      "line_upper_y_m": 8.225
+    },
+    {
+      "t_s": 33.0,
+      "line_y_m": 8.25,
+      "line_upper_y_m": 8.25
+    },
+    {
+      "t_s": 33.1,
+      "line_y_m": 8.275,
+      "line_upper_y_m": 8.275
+    },
+    {
+      "t_s": 33.2,
+      "line_y_m": 8.3,
+      "line_upper_y_m": 8.3
+    },
+    {
+      "t_s": 33.3,
+      "line_y_m": 8.325,
+      "line_upper_y_m": 8.325
+    },
+    {
+      "t_s": 33.4,
+      "line_y_m": 8.35,
+      "line_upper_y_m": 8.35
+    },
+    {
+      "t_s": 33.5,
+      "line_y_m": 8.375,
+      "line_upper_y_m": 8.375
+    },
+    {
+      "t_s": 33.6,
+      "line_y_m": 8.4,
+      "line_upper_y_m": 8.4
+    },
+    {
+      "t_s": 33.7,
+      "line_y_m": 8.425,
+      "line_upper_y_m": 8.425
+    },
+    {
+      "t_s": 33.8,
+      "line_y_m": 8.45,
+      "line_upper_y_m": 8.45
+    },
+    {
+      "t_s": 33.9,
+      "line_y_m": 8.475,
+      "line_upper_y_m": 8.475
+    },
+    {
+      "t_s": 34.0,
+      "line_y_m": 8.5,
+      "line_upper_y_m": 8.5
+    },
+    {
+      "t_s": 34.1,
+      "line_y_m": 8.525,
+      "line_upper_y_m": 8.525
+    },
+    {
+      "t_s": 34.2,
+      "line_y_m": 8.55,
+      "line_upper_y_m": 8.55
+    },
+    {
+      "t_s": 34.3,
+      "line_y_m": 8.575,
+      "line_upper_y_m": 8.575
+    },
+    {
+      "t_s": 34.4,
+      "line_y_m": 8.6,
+      "line_upper_y_m": 8.6
+    },
+    {
+      "t_s": 34.5,
+      "line_y_m": 8.625,
+      "line_upper_y_m": 8.625
+    },
+    {
+      "t_s": 34.6,
+      "line_y_m": 8.65,
+      "line_upper_y_m": 8.65
+    },
+    {
+      "t_s": 34.7,
+      "line_y_m": 8.675,
+      "line_upper_y_m": 8.675
+    },
+    {
+      "t_s": 34.8,
+      "line_y_m": 8.7,
+      "line_upper_y_m": 8.7
+    },
+    {
+      "t_s": 34.9,
+      "line_y_m": 8.725,
+      "line_upper_y_m": 8.725
+    },
+    {
+      "t_s": 35.0,
+      "line_y_m": 8.75,
+      "line_upper_y_m": 8.75
+    },
+    {
+      "t_s": 35.1,
+      "line_y_m": 8.775,
+      "line_upper_y_m": 8.775
+    },
+    {
+      "t_s": 35.2,
+      "line_y_m": 8.8,
+      "line_upper_y_m": 8.8
+    },
+    {
+      "t_s": 35.3,
+      "line_y_m": 8.825,
+      "line_upper_y_m": 8.825
+    },
+    {
+      "t_s": 35.4,
+      "line_y_m": 8.85,
+      "line_upper_y_m": 8.85
+    },
+    {
+      "t_s": 35.5,
+      "line_y_m": 8.875,
+      "line_upper_y_m": 8.875
+    },
+    {
+      "t_s": 35.6,
+      "line_y_m": 8.9,
+      "line_upper_y_m": 8.9
+    },
+    {
+      "t_s": 35.7,
+      "line_y_m": 8.925,
+      "line_upper_y_m": 8.925
+    },
+    {
+      "t_s": 35.8,
+      "line_y_m": 8.95,
+      "line_upper_y_m": 8.95
+    },
+    {
+      "t_s": 35.9,
+      "line_y_m": 8.975,
+      "line_upper_y_m": 8.975
+    },
+    {
+      "t_s": 36.0,
+      "line_y_m": 9.0,
+      "line_upper_y_m": 9.0
+    },
+    {
+      "t_s": 36.1,
+      "line_y_m": 9.025,
+      "line_upper_y_m": 9.025
+    },
+    {
+      "t_s": 36.2,
+      "line_y_m": 9.05,
+      "line_upper_y_m": 9.05
+    },
+    {
+      "t_s": 36.3,
+      "line_y_m": 9.075,
+      "line_upper_y_m": 9.075
+    },
+    {
+      "t_s": 36.4,
+      "line_y_m": 9.1,
+      "line_upper_y_m": 9.1
+    },
+    {
+      "t_s": 36.5,
+      "line_y_m": 9.125,
+      "line_upper_y_m": 9.125
+    },
+    {
+      "t_s": 36.6,
+      "line_y_m": 9.15,
+      "line_upper_y_m": 9.15
+    },
+    {
+      "t_s": 36.7,
+      "line_y_m": 9.175,
+      "line_upper_y_m": 9.175
+    },
+    {
+      "t_s": 36.8,
+      "line_y_m": 9.2,
+      "line_upper_y_m": 9.2
+    },
+    {
+      "t_s": 36.9,
+      "line_y_m": 9.225,
+      "line_upper_y_m": 9.225
+    },
+    {
+      "t_s": 37.0,
+      "line_y_m": 9.25,
+      "line_upper_y_m": 9.25
+    },
+    {
+      "t_s": 37.1,
+      "line_y_m": 9.275,
+      "line_upper_y_m": 9.275
+    },
+    {
+      "t_s": 37.2,
+      "line_y_m": 9.3,
+      "line_upper_y_m": 9.3
+    },
+    {
+      "t_s": 37.3,
+      "line_y_m": 9.325,
+      "line_upper_y_m": 9.325
+    },
+    {
+      "t_s": 37.4,
+      "line_y_m": 9.35,
+      "line_upper_y_m": 9.35
+    },
+    {
+      "t_s": 37.5,
+      "line_y_m": 9.375,
+      "line_upper_y_m": 9.375
+    },
+    {
+      "t_s": 37.6,
+      "line_y_m": 9.4,
+      "line_upper_y_m": 9.4
+    },
+    {
+      "t_s": 37.7,
+      "line_y_m": 9.425,
+      "line_upper_y_m": 9.425
+    },
+    {
+      "t_s": 37.8,
+      "line_y_m": 9.45,
+      "line_upper_y_m": 9.45
+    },
+    {
+      "t_s": 37.9,
+      "line_y_m": 9.475,
+      "line_upper_y_m": 9.475
+    },
+    {
+      "t_s": 38.0,
+      "line_y_m": 9.5,
+      "line_upper_y_m": 9.5
+    },
+    {
+      "t_s": 38.1,
+      "line_y_m": 9.525,
+      "line_upper_y_m": 9.525
+    },
+    {
+      "t_s": 38.2,
+      "line_y_m": 9.55,
+      "line_upper_y_m": 9.55
+    },
+    {
+      "t_s": 38.3,
+      "line_y_m": 9.575,
+      "line_upper_y_m": 9.575
+    },
+    {
+      "t_s": 38.4,
+      "line_y_m": 9.6,
+      "line_upper_y_m": 9.6
+    },
+    {
+      "t_s": 38.5,
+      "line_y_m": 9.625,
+      "line_upper_y_m": 9.625
+    },
+    {
+      "t_s": 38.6,
+      "line_y_m": 9.65,
+      "line_upper_y_m": 9.65
+    },
+    {
+      "t_s": 38.7,
+      "line_y_m": 9.675,
+      "line_upper_y_m": 9.675
+    },
+    {
+      "t_s": 38.8,
+      "line_y_m": 9.7,
+      "line_upper_y_m": 9.7
+    },
+    {
+      "t_s": 38.9,
+      "line_y_m": 9.725,
+      "line_upper_y_m": 9.725
+    },
+    {
+      "t_s": 39.0,
+      "line_y_m": 9.75,
+      "line_upper_y_m": 9.75
+    },
+    {
+      "t_s": 39.1,
+      "line_y_m": 9.775,
+      "line_upper_y_m": 9.775
+    },
+    {
+      "t_s": 39.2,
+      "line_y_m": 9.8,
+      "line_upper_y_m": 9.8
+    },
+    {
+      "t_s": 39.3,
+      "line_y_m": 9.825,
+      "line_upper_y_m": 9.825
+    },
+    {
+      "t_s": 39.4,
+      "line_y_m": 9.85,
+      "line_upper_y_m": 9.85
+    },
+    {
+      "t_s": 39.5,
+      "line_y_m": 9.875,
+      "line_upper_y_m": 9.875
+    },
+    {
+      "t_s": 39.6,
+      "line_y_m": 9.9,
+      "line_upper_y_m": 9.9
+    },
+    {
+      "t_s": 39.7,
+      "line_y_m": 9.925,
+      "line_upper_y_m": 9.925
+    },
+    {
+      "t_s": 39.8,
+      "line_y_m": 9.95,
+      "line_upper_y_m": 9.95
+    },
+    {
+      "t_s": 39.9,
+      "line_y_m": 9.975,
+      "line_upper_y_m": 9.975
+    },
+    {
+      "t_s": 40.0,
+      "line_y_m": 10.0,
+      "line_upper_y_m": 10.0
+    },
+    {
+      "t_s": 40.1,
+      "line_y_m": 10.025,
+      "line_upper_y_m": 10.025
+    },
+    {
+      "t_s": 40.2,
+      "line_y_m": 10.05,
+      "line_upper_y_m": 10.05
+    },
+    {
+      "t_s": 40.3,
+      "line_y_m": 10.075,
+      "line_upper_y_m": 10.075
+    },
+    {
+      "t_s": 40.4,
+      "line_y_m": 10.1,
+      "line_upper_y_m": 10.1
+    },
+    {
+      "t_s": 40.5,
+      "line_y_m": 10.125,
+      "line_upper_y_m": 10.125
+    },
+    {
+      "t_s": 40.6,
+      "line_y_m": 10.15,
+      "line_upper_y_m": 10.15
+    },
+    {
+      "t_s": 40.7,
+      "line_y_m": 10.175,
+      "line_upper_y_m": 10.175
+    },
+    {
+      "t_s": 40.8,
+      "line_y_m": 10.2,
+      "line_upper_y_m": 10.2
+    },
+    {
+      "t_s": 40.9,
+      "line_y_m": 10.225,
+      "line_upper_y_m": 10.225
+    },
+    {
+      "t_s": 41.0,
+      "line_y_m": 10.25,
+      "line_upper_y_m": 10.25
+    },
+    {
+      "t_s": 41.1,
+      "line_y_m": 10.275,
+      "line_upper_y_m": 10.275
+    },
+    {
+      "t_s": 41.2,
+      "line_y_m": 10.3,
+      "line_upper_y_m": 10.3
+    },
+    {
+      "t_s": 41.3,
+      "line_y_m": 10.325,
+      "line_upper_y_m": 10.325
+    },
+    {
+      "t_s": 41.4,
+      "line_y_m": 10.35,
+      "line_upper_y_m": 10.35
+    },
+    {
+      "t_s": 41.5,
+      "line_y_m": 10.375,
+      "line_upper_y_m": 10.375
+    },
+    {
+      "t_s": 41.6,
+      "line_y_m": 10.4,
+      "line_upper_y_m": 10.4
+    },
+    {
+      "t_s": 41.7,
+      "line_y_m": 10.425,
+      "line_upper_y_m": 10.425
+    },
+    {
+      "t_s": 41.8,
+      "line_y_m": 10.45,
+      "line_upper_y_m": 10.45
+    },
+    {
+      "t_s": 41.9,
+      "line_y_m": 10.475,
+      "line_upper_y_m": 10.475
+    },
+    {
+      "t_s": 42.0,
+      "line_y_m": 10.5,
+      "line_upper_y_m": 10.5
+    },
+    {
+      "t_s": 42.1,
+      "line_y_m": 10.525,
+      "line_upper_y_m": 10.525
+    },
+    {
+      "t_s": 42.2,
+      "line_y_m": 10.55,
+      "line_upper_y_m": 10.55
+    },
+    {
+      "t_s": 42.3,
+      "line_y_m": 10.575,
+      "line_upper_y_m": 10.575
+    },
+    {
+      "t_s": 42.4,
+      "line_y_m": 10.6,
+      "line_upper_y_m": 10.6
+    },
+    {
+      "t_s": 42.5,
+      "line_y_m": 10.625,
+      "line_upper_y_m": 10.625
+    },
+    {
+      "t_s": 42.6,
+      "line_y_m": 10.65,
+      "line_upper_y_m": 10.65
+    },
+    {
+      "t_s": 42.7,
+      "line_y_m": 10.675,
+      "line_upper_y_m": 10.675
+    },
+    {
+      "t_s": 42.8,
+      "line_y_m": 10.7,
+      "line_upper_y_m": 10.7
+    },
+    {
+      "t_s": 42.9,
+      "line_y_m": 10.725,
+      "line_upper_y_m": 10.725
+    },
+    {
+      "t_s": 43.0,
+      "line_y_m": 10.75,
+      "line_upper_y_m": 10.75
+    },
+    {
+      "t_s": 43.1,
+      "line_y_m": 10.775,
+      "line_upper_y_m": 10.775
+    },
+    {
+      "t_s": 43.2,
+      "line_y_m": 10.8,
+      "line_upper_y_m": 10.8
+    },
+    {
+      "t_s": 43.3,
+      "line_y_m": 10.825,
+      "line_upper_y_m": 10.825
+    },
+    {
+      "t_s": 43.4,
+      "line_y_m": 10.85,
+      "line_upper_y_m": 10.85
+    },
+    {
+      "t_s": 43.5,
+      "line_y_m": 10.875,
+      "line_upper_y_m": 10.875
+    },
+    {
+      "t_s": 43.6,
+      "line_y_m": 10.9,
+      "line_upper_y_m": 10.9
+    },
+    {
+      "t_s": 43.7,
+      "line_y_m": 10.925,
+      "line_upper_y_m": 10.925
+    },
+    {
+      "t_s": 43.8,
+      "line_y_m": 10.95,
+      "line_upper_y_m": 10.95
+    },
+    {
+      "t_s": 43.9,
+      "line_y_m": 10.975,
+      "line_upper_y_m": 10.975
+    },
+    {
+      "t_s": 44.0,
+      "line_y_m": 11.0,
+      "line_upper_y_m": 11.0
+    },
+    {
+      "t_s": 44.1,
+      "line_y_m": 11.025,
+      "line_upper_y_m": 11.025
+    },
+    {
+      "t_s": 44.2,
+      "line_y_m": 11.05,
+      "line_upper_y_m": 11.05
+    },
+    {
+      "t_s": 44.3,
+      "line_y_m": 11.075,
+      "line_upper_y_m": 11.075
+    },
+    {
+      "t_s": 44.4,
+      "line_y_m": 11.1,
+      "line_upper_y_m": 11.1
+    },
+    {
+      "t_s": 44.5,
+      "line_y_m": 11.125,
+      "line_upper_y_m": 11.125
+    },
+    {
+      "t_s": 44.6,
+      "line_y_m": 11.15,
+      "line_upper_y_m": 11.15
+    },
+    {
+      "t_s": 44.7,
+      "line_y_m": 11.175,
+      "line_upper_y_m": 11.175
+    },
+    {
+      "t_s": 44.8,
+      "line_y_m": 11.2,
+      "line_upper_y_m": 11.2
+    },
+    {
+      "t_s": 44.9,
+      "line_y_m": 11.225,
+      "line_upper_y_m": 11.225
+    },
+    {
+      "t_s": 45.0,
+      "line_y_m": 11.25,
+      "line_upper_y_m": 11.25
+    },
+    {
+      "t_s": 45.1,
+      "line_y_m": 11.275,
+      "line_upper_y_m": 11.275
+    },
+    {
+      "t_s": 45.2,
+      "line_y_m": 11.3,
+      "line_upper_y_m": 11.3
+    },
+    {
+      "t_s": 45.3,
+      "line_y_m": 11.325,
+      "line_upper_y_m": 11.325
+    },
+    {
+      "t_s": 45.4,
+      "line_y_m": 11.35,
+      "line_upper_y_m": 11.35
+    },
+    {
+      "t_s": 45.5,
+      "line_y_m": 11.375,
+      "line_upper_y_m": 11.375
+    },
+    {
+      "t_s": 45.6,
+      "line_y_m": 11.4,
+      "line_upper_y_m": 11.4
+    },
+    {
+      "t_s": 45.7,
+      "line_y_m": 11.425,
+      "line_upper_y_m": 11.425
+    },
+    {
+      "t_s": 45.8,
+      "line_y_m": 11.45,
+      "line_upper_y_m": 11.45
+    },
+    {
+      "t_s": 45.9,
+      "line_y_m": 11.475,
+      "line_upper_y_m": 11.475
+    },
+    {
+      "t_s": 46.0,
+      "line_y_m": 11.5,
+      "line_upper_y_m": 11.5
+    },
+    {
+      "t_s": 46.1,
+      "line_y_m": 11.525,
+      "line_upper_y_m": 11.525
+    },
+    {
+      "t_s": 46.2,
+      "line_y_m": 11.55,
+      "line_upper_y_m": 11.55
+    },
+    {
+      "t_s": 46.3,
+      "line_y_m": 11.575,
+      "line_upper_y_m": 11.575
+    },
+    {
+      "t_s": 46.4,
+      "line_y_m": 11.6,
+      "line_upper_y_m": 11.6
+    },
+    {
+      "t_s": 46.5,
+      "line_y_m": 11.625,
+      "line_upper_y_m": 11.625
+    },
+    {
+      "t_s": 46.6,
+      "line_y_m": 11.65,
+      "line_upper_y_m": 11.65
+    },
+    {
+      "t_s": 46.7,
+      "line_y_m": 11.675,
+      "line_upper_y_m": 11.675
+    },
+    {
+      "t_s": 46.8,
+      "line_y_m": 11.7,
+      "line_upper_y_m": 11.7
+    },
+    {
+      "t_s": 46.9,
+      "line_y_m": 11.725,
+      "line_upper_y_m": 11.725
+    },
+    {
+      "t_s": 47.0,
+      "line_y_m": 11.75,
+      "line_upper_y_m": 11.75
+    },
+    {
+      "t_s": 47.1,
+      "line_y_m": 11.775,
+      "line_upper_y_m": 11.775
+    },
+    {
+      "t_s": 47.2,
+      "line_y_m": 11.8,
+      "line_upper_y_m": 11.8
+    },
+    {
+      "t_s": 47.3,
+      "line_y_m": 11.825,
+      "line_upper_y_m": 11.825
+    },
+    {
+      "t_s": 47.4,
+      "line_y_m": 11.85,
+      "line_upper_y_m": 11.85
+    },
+    {
+      "t_s": 47.5,
+      "line_y_m": 11.875,
+      "line_upper_y_m": 11.875
+    },
+    {
+      "t_s": 47.6,
+      "line_y_m": 11.9,
+      "line_upper_y_m": 11.9
+    },
+    {
+      "t_s": 47.7,
+      "line_y_m": 11.925,
+      "line_upper_y_m": 11.925
+    },
+    {
+      "t_s": 47.8,
+      "line_y_m": 11.95,
+      "line_upper_y_m": 11.95
+    },
+    {
+      "t_s": 47.9,
+      "line_y_m": 11.975,
+      "line_upper_y_m": 11.975
+    },
+    {
+      "t_s": 48.0,
+      "line_y_m": 12.0,
+      "line_upper_y_m": 12.0
+    },
+    {
+      "t_s": 48.1,
+      "line_y_m": 12.025,
+      "line_upper_y_m": 12.025
+    },
+    {
+      "t_s": 48.2,
+      "line_y_m": 12.05,
+      "line_upper_y_m": 12.05
+    },
+    {
+      "t_s": 48.3,
+      "line_y_m": 12.075,
+      "line_upper_y_m": 12.075
+    },
+    {
+      "t_s": 48.4,
+      "line_y_m": 12.1,
+      "line_upper_y_m": 12.1
+    },
+    {
+      "t_s": 48.5,
+      "line_y_m": 12.125,
+      "line_upper_y_m": 12.125
+    },
+    {
+      "t_s": 48.6,
+      "line_y_m": 12.15,
+      "line_upper_y_m": 12.15
+    },
+    {
+      "t_s": 48.7,
+      "line_y_m": 12.175,
+      "line_upper_y_m": 12.175
+    },
+    {
+      "t_s": 48.8,
+      "line_y_m": 12.2,
+      "line_upper_y_m": 12.2
+    },
+    {
+      "t_s": 48.9,
+      "line_y_m": 12.225,
+      "line_upper_y_m": 12.225
+    },
+    {
+      "t_s": 49.0,
+      "line_y_m": 12.25,
+      "line_upper_y_m": 12.25
+    },
+    {
+      "t_s": 49.1,
+      "line_y_m": 12.275,
+      "line_upper_y_m": 12.275
+    },
+    {
+      "t_s": 49.2,
+      "line_y_m": 12.3,
+      "line_upper_y_m": 12.3
+    },
+    {
+      "t_s": 49.3,
+      "line_y_m": 12.325,
+      "line_upper_y_m": 12.325
+    },
+    {
+      "t_s": 49.4,
+      "line_y_m": 12.35,
+      "line_upper_y_m": 12.35
+    },
+    {
+      "t_s": 49.5,
+      "line_y_m": 12.375,
+      "line_upper_y_m": 12.375
+    },
+    {
+      "t_s": 49.6,
+      "line_y_m": 12.4,
+      "line_upper_y_m": 12.4
+    },
+    {
+      "t_s": 49.7,
+      "line_y_m": 12.425,
+      "line_upper_y_m": 12.425
+    },
+    {
+      "t_s": 49.8,
+      "line_y_m": 12.45,
+      "line_upper_y_m": 12.45
+    },
+    {
+      "t_s": 49.9,
+      "line_y_m": 12.475,
+      "line_upper_y_m": 12.475
+    },
+    {
+      "t_s": 50.0,
+      "line_y_m": 12.5,
+      "line_upper_y_m": 12.5
+    },
+    {
+      "t_s": 50.1,
+      "line_y_m": 12.525,
+      "line_upper_y_m": 12.525
+    },
+    {
+      "t_s": 50.2,
+      "line_y_m": 12.55,
+      "line_upper_y_m": 12.55
+    },
+    {
+      "t_s": 50.3,
+      "line_y_m": 12.575,
+      "line_upper_y_m": 12.575
+    },
+    {
+      "t_s": 50.4,
+      "line_y_m": 12.6,
+      "line_upper_y_m": 12.6
+    },
+    {
+      "t_s": 50.5,
+      "line_y_m": 12.625,
+      "line_upper_y_m": 12.625
+    },
+    {
+      "t_s": 50.6,
+      "line_y_m": 12.65,
+      "line_upper_y_m": 12.65
+    },
+    {
+      "t_s": 50.7,
+      "line_y_m": 12.675,
+      "line_upper_y_m": 12.675
+    },
+    {
+      "t_s": 50.8,
+      "line_y_m": 12.7,
+      "line_upper_y_m": 12.7
+    },
+    {
+      "t_s": 50.9,
+      "line_y_m": 12.725,
+      "line_upper_y_m": 12.725
+    },
+    {
+      "t_s": 51.0,
+      "line_y_m": 12.75,
+      "line_upper_y_m": 12.75
+    },
+    {
+      "t_s": 51.1,
+      "line_y_m": 12.775,
+      "line_upper_y_m": 12.775
+    },
+    {
+      "t_s": 51.2,
+      "line_y_m": 12.8,
+      "line_upper_y_m": 12.8
+    },
+    {
+      "t_s": 51.3,
+      "line_y_m": 12.825,
+      "line_upper_y_m": 12.825
+    },
+    {
+      "t_s": 51.4,
+      "line_y_m": 12.85,
+      "line_upper_y_m": 12.85
+    },
+    {
+      "t_s": 51.5,
+      "line_y_m": 12.875,
+      "line_upper_y_m": 12.875
+    },
+    {
+      "t_s": 51.6,
+      "line_y_m": 12.9,
+      "line_upper_y_m": 12.9
+    },
+    {
+      "t_s": 51.7,
+      "line_y_m": 12.925,
+      "line_upper_y_m": 12.925
+    },
+    {
+      "t_s": 51.8,
+      "line_y_m": 12.95,
+      "line_upper_y_m": 12.95
+    },
+    {
+      "t_s": 51.9,
+      "line_y_m": 12.975,
+      "line_upper_y_m": 12.975
+    },
+    {
+      "t_s": 52.0,
+      "line_y_m": 13.0,
+      "line_upper_y_m": 13.0
+    },
+    {
+      "t_s": 52.1,
+      "line_y_m": 13.025,
+      "line_upper_y_m": 13.025
+    },
+    {
+      "t_s": 52.2,
+      "line_y_m": 13.05,
+      "line_upper_y_m": 13.05
+    },
+    {
+      "t_s": 52.3,
+      "line_y_m": 13.075,
+      "line_upper_y_m": 13.075
+    },
+    {
+      "t_s": 52.4,
+      "line_y_m": 13.1,
+      "line_upper_y_m": 13.1
+    },
+    {
+      "t_s": 52.5,
+      "line_y_m": 13.125,
+      "line_upper_y_m": 13.125
+    },
+    {
+      "t_s": 52.6,
+      "line_y_m": 13.15,
+      "line_upper_y_m": 13.15
+    },
+    {
+      "t_s": 52.7,
+      "line_y_m": 13.175,
+      "line_upper_y_m": 13.175
+    },
+    {
+      "t_s": 52.8,
+      "line_y_m": 13.2,
+      "line_upper_y_m": 13.2
+    },
+    {
+      "t_s": 52.9,
+      "line_y_m": 13.225,
+      "line_upper_y_m": 13.225
+    },
+    {
+      "t_s": 53.0,
+      "line_y_m": 13.25,
+      "line_upper_y_m": 13.25
+    },
+    {
+      "t_s": 53.1,
+      "line_y_m": 13.275,
+      "line_upper_y_m": 13.275
+    },
+    {
+      "t_s": 53.2,
+      "line_y_m": 13.3,
+      "line_upper_y_m": 13.3
+    },
+    {
+      "t_s": 53.3,
+      "line_y_m": 13.325,
+      "line_upper_y_m": 13.325
+    },
+    {
+      "t_s": 53.4,
+      "line_y_m": 13.35,
+      "line_upper_y_m": 13.35
+    },
+    {
+      "t_s": 53.5,
+      "line_y_m": 13.375,
+      "line_upper_y_m": 13.375
+    },
+    {
+      "t_s": 53.6,
+      "line_y_m": 13.4,
+      "line_upper_y_m": 13.4
+    },
+    {
+      "t_s": 53.7,
+      "line_y_m": 13.425,
+      "line_upper_y_m": 13.425
+    },
+    {
+      "t_s": 53.8,
+      "line_y_m": 13.45,
+      "line_upper_y_m": 13.45
+    },
+    {
+      "t_s": 53.9,
+      "line_y_m": 13.475,
+      "line_upper_y_m": 13.475
+    },
+    {
+      "t_s": 54.0,
+      "line_y_m": 13.5,
+      "line_upper_y_m": 13.5
+    },
+    {
+      "t_s": 54.1,
+      "line_y_m": 13.525,
+      "line_upper_y_m": 13.525
+    },
+    {
+      "t_s": 54.2,
+      "line_y_m": 13.55,
+      "line_upper_y_m": 13.55
+    },
+    {
+      "t_s": 54.3,
+      "line_y_m": 13.575,
+      "line_upper_y_m": 13.575
+    },
+    {
+      "t_s": 54.4,
+      "line_y_m": 13.6,
+      "line_upper_y_m": 13.6
+    },
+    {
+      "t_s": 54.5,
+      "line_y_m": 13.625,
+      "line_upper_y_m": 13.625
+    },
+    {
+      "t_s": 54.6,
+      "line_y_m": 13.65,
+      "line_upper_y_m": 13.65
+    },
+    {
+      "t_s": 54.7,
+      "line_y_m": 13.675,
+      "line_upper_y_m": 13.675
+    },
+    {
+      "t_s": 54.8,
+      "line_y_m": 13.7,
+      "line_upper_y_m": 13.7
+    },
+    {
+      "t_s": 54.9,
+      "line_y_m": 13.725,
+      "line_upper_y_m": 13.725
+    },
+    {
+      "t_s": 55.0,
+      "line_y_m": 13.75,
+      "line_upper_y_m": 13.75
+    },
+    {
+      "t_s": 55.1,
+      "line_y_m": 13.775,
+      "line_upper_y_m": 13.775
+    },
+    {
+      "t_s": 55.2,
+      "line_y_m": 13.8,
+      "line_upper_y_m": 13.8
+    },
+    {
+      "t_s": 55.3,
+      "line_y_m": 13.825,
+      "line_upper_y_m": 13.825
+    },
+    {
+      "t_s": 55.4,
+      "line_y_m": 13.85,
+      "line_upper_y_m": 13.85
+    },
+    {
+      "t_s": 55.5,
+      "line_y_m": 13.875,
+      "line_upper_y_m": 13.875
+    },
+    {
+      "t_s": 55.6,
+      "line_y_m": 13.9,
+      "line_upper_y_m": 13.9
+    },
+    {
+      "t_s": 55.7,
+      "line_y_m": 13.925,
+      "line_upper_y_m": 13.925
+    },
+    {
+      "t_s": 55.8,
+      "line_y_m": 13.95,
+      "line_upper_y_m": 13.95
+    },
+    {
+      "t_s": 55.9,
+      "line_y_m": 13.975,
+      "line_upper_y_m": 13.975
+    },
+    {
+      "t_s": 56.0,
+      "line_y_m": 14.0,
+      "line_upper_y_m": 14.0
+    },
+    {
+      "t_s": 56.1,
+      "line_y_m": 14.025,
+      "line_upper_y_m": 14.025
+    },
+    {
+      "t_s": 56.2,
+      "line_y_m": 14.05,
+      "line_upper_y_m": 14.05
+    },
+    {
+      "t_s": 56.3,
+      "line_y_m": 14.075,
+      "line_upper_y_m": 14.075
+    },
+    {
+      "t_s": 56.4,
+      "line_y_m": 14.1,
+      "line_upper_y_m": 14.1
+    },
+    {
+      "t_s": 56.5,
+      "line_y_m": 14.125,
+      "line_upper_y_m": 14.125
+    },
+    {
+      "t_s": 56.6,
+      "line_y_m": 14.15,
+      "line_upper_y_m": 14.15
+    },
+    {
+      "t_s": 56.7,
+      "line_y_m": 14.175,
+      "line_upper_y_m": 14.175
+    },
+    {
+      "t_s": 56.8,
+      "line_y_m": 14.2,
+      "line_upper_y_m": 14.2
+    },
+    {
+      "t_s": 56.9,
+      "line_y_m": 14.225,
+      "line_upper_y_m": 14.225
+    },
+    {
+      "t_s": 57.0,
+      "line_y_m": 14.25,
+      "line_upper_y_m": 14.25
+    },
+    {
+      "t_s": 57.1,
+      "line_y_m": 14.275,
+      "line_upper_y_m": 14.275
+    },
+    {
+      "t_s": 57.2,
+      "line_y_m": 14.3,
+      "line_upper_y_m": 14.3
+    },
+    {
+      "t_s": 57.3,
+      "line_y_m": 14.325,
+      "line_upper_y_m": 14.325
+    },
+    {
+      "t_s": 57.4,
+      "line_y_m": 14.35,
+      "line_upper_y_m": 14.35
+    },
+    {
+      "t_s": 57.5,
+      "line_y_m": 14.375,
+      "line_upper_y_m": 14.375
+    },
+    {
+      "t_s": 57.6,
+      "line_y_m": 14.4,
+      "line_upper_y_m": 14.4
+    },
+    {
+      "t_s": 57.7,
+      "line_y_m": 14.425,
+      "line_upper_y_m": 14.425
+    },
+    {
+      "t_s": 57.8,
+      "line_y_m": 14.45,
+      "line_upper_y_m": 14.45
+    },
+    {
+      "t_s": 57.9,
+      "line_y_m": 14.475,
+      "line_upper_y_m": 14.475
+    },
+    {
+      "t_s": 58.0,
+      "line_y_m": 14.5,
+      "line_upper_y_m": 14.5
+    },
+    {
+      "t_s": 58.1,
+      "line_y_m": 14.525,
+      "line_upper_y_m": 14.525
+    },
+    {
+      "t_s": 58.2,
+      "line_y_m": 14.55,
+      "line_upper_y_m": 14.55
+    },
+    {
+      "t_s": 58.3,
+      "line_y_m": 14.575,
+      "line_upper_y_m": 14.575
+    },
+    {
+      "t_s": 58.4,
+      "line_y_m": 14.6,
+      "line_upper_y_m": 14.6
+    },
+    {
+      "t_s": 58.5,
+      "line_y_m": 14.625,
+      "line_upper_y_m": 14.625
+    },
+    {
+      "t_s": 58.6,
+      "line_y_m": 14.65,
+      "line_upper_y_m": 14.65
+    },
+    {
+      "t_s": 58.7,
+      "line_y_m": 14.675,
+      "line_upper_y_m": 14.675
+    },
+    {
+      "t_s": 58.8,
+      "line_y_m": 14.7,
+      "line_upper_y_m": 14.7
+    },
+    {
+      "t_s": 58.9,
+      "line_y_m": 14.725,
+      "line_upper_y_m": 14.725
+    },
+    {
+      "t_s": 59.0,
+      "line_y_m": 14.75,
+      "line_upper_y_m": 14.75
+    },
+    {
+      "t_s": 59.1,
+      "line_y_m": 14.775,
+      "line_upper_y_m": 14.775
+    },
+    {
+      "t_s": 59.2,
+      "line_y_m": 14.8,
+      "line_upper_y_m": 14.8
+    },
+    {
+      "t_s": 59.3,
+      "line_y_m": 14.825,
+      "line_upper_y_m": 14.825
+    },
+    {
+      "t_s": 59.4,
+      "line_y_m": 14.85,
+      "line_upper_y_m": 14.85
+    },
+    {
+      "t_s": 59.5,
+      "line_y_m": 14.875,
+      "line_upper_y_m": 14.875
+    },
+    {
+      "t_s": 59.6,
+      "line_y_m": 14.9,
+      "line_upper_y_m": 14.9
+    },
+    {
+      "t_s": 59.7,
+      "line_y_m": 14.925,
+      "line_upper_y_m": 14.925
+    },
+    {
+      "t_s": 59.8,
+      "line_y_m": 14.95,
+      "line_upper_y_m": 14.95
+    },
+    {
+      "t_s": 59.9,
+      "line_y_m": 14.975,
+      "line_upper_y_m": 14.975
+    },
+    {
+      "t_s": 60.0,
+      "line_y_m": 15.0,
+      "line_upper_y_m": 15.0
+    },
+    {
+      "t_s": 60.1,
+      "line_y_m": 15.025,
+      "line_upper_y_m": 15.025
+    },
+    {
+      "t_s": 60.2,
+      "line_y_m": 15.05,
+      "line_upper_y_m": 15.05
+    },
+    {
+      "t_s": 60.3,
+      "line_y_m": 15.075,
+      "line_upper_y_m": 15.075
+    },
+    {
+      "t_s": 60.4,
+      "line_y_m": 15.1,
+      "line_upper_y_m": 15.1
+    },
+    {
+      "t_s": 60.5,
+      "line_y_m": 15.125,
+      "line_upper_y_m": 15.125
+    },
+    {
+      "t_s": 60.6,
+      "line_y_m": 15.15,
+      "line_upper_y_m": 15.15
+    },
+    {
+      "t_s": 60.7,
+      "line_y_m": 15.175,
+      "line_upper_y_m": 15.175
+    },
+    {
+      "t_s": 60.8,
+      "line_y_m": 15.2,
+      "line_upper_y_m": 15.2
+    },
+    {
+      "t_s": 60.9,
+      "line_y_m": 15.225,
+      "line_upper_y_m": 15.225
+    },
+    {
+      "t_s": 61.0,
+      "line_y_m": 15.25,
+      "line_upper_y_m": 15.25
+    },
+    {
+      "t_s": 61.1,
+      "line_y_m": 15.275,
+      "line_upper_y_m": 15.275
+    },
+    {
+      "t_s": 61.2,
+      "line_y_m": 15.3,
+      "line_upper_y_m": 15.3
+    },
+    {
+      "t_s": 61.3,
+      "line_y_m": 15.325,
+      "line_upper_y_m": 15.325
+    },
+    {
+      "t_s": 61.4,
+      "line_y_m": 15.35,
+      "line_upper_y_m": 15.35
+    },
+    {
+      "t_s": 61.5,
+      "line_y_m": 15.375,
+      "line_upper_y_m": 15.375
+    },
+    {
+      "t_s": 61.6,
+      "line_y_m": 15.4,
+      "line_upper_y_m": 15.4
+    },
+    {
+      "t_s": 61.7,
+      "line_y_m": 15.425,
+      "line_upper_y_m": 15.425
+    },
+    {
+      "t_s": 61.8,
+      "line_y_m": 15.45,
+      "line_upper_y_m": 15.45
+    },
+    {
+      "t_s": 61.9,
+      "line_y_m": 15.475,
+      "line_upper_y_m": 15.475
+    },
+    {
+      "t_s": 62.0,
+      "line_y_m": 15.5,
+      "line_upper_y_m": 15.5
+    },
+    {
+      "t_s": 62.1,
+      "line_y_m": 15.525,
+      "line_upper_y_m": 15.525
+    },
+    {
+      "t_s": 62.2,
+      "line_y_m": 15.55,
+      "line_upper_y_m": 15.55
+    },
+    {
+      "t_s": 62.3,
+      "line_y_m": 15.575,
+      "line_upper_y_m": 15.575
+    },
+    {
+      "t_s": 62.4,
+      "line_y_m": 15.6,
+      "line_upper_y_m": 15.6
+    },
+    {
+      "t_s": 62.5,
+      "line_y_m": 15.625,
+      "line_upper_y_m": 15.625
+    },
+    {
+      "t_s": 62.6,
+      "line_y_m": 15.65,
+      "line_upper_y_m": 15.65
+    },
+    {
+      "t_s": 62.7,
+      "line_y_m": 15.675,
+      "line_upper_y_m": 15.675
+    },
+    {
+      "t_s": 62.8,
+      "line_y_m": 15.7,
+      "line_upper_y_m": 15.7
+    },
+    {
+      "t_s": 62.9,
+      "line_y_m": 15.725,
+      "line_upper_y_m": 15.725
+    },
+    {
+      "t_s": 63.0,
+      "line_y_m": 15.75,
+      "line_upper_y_m": 15.75
+    },
+    {
+      "t_s": 63.1,
+      "line_y_m": 15.775,
+      "line_upper_y_m": 15.775
+    },
+    {
+      "t_s": 63.2,
+      "line_y_m": 15.8,
+      "line_upper_y_m": 15.8
+    },
+    {
+      "t_s": 63.3,
+      "line_y_m": 15.825,
+      "line_upper_y_m": 15.825
+    },
+    {
+      "t_s": 63.4,
+      "line_y_m": 15.85,
+      "line_upper_y_m": 15.85
+    },
+    {
+      "t_s": 63.5,
+      "line_y_m": 15.875,
+      "line_upper_y_m": 15.875
+    },
+    {
+      "t_s": 63.6,
+      "line_y_m": 15.9,
+      "line_upper_y_m": 15.9
+    },
+    {
+      "t_s": 63.7,
+      "line_y_m": 15.925,
+      "line_upper_y_m": 15.925
+    },
+    {
+      "t_s": 63.8,
+      "line_y_m": 15.95,
+      "line_upper_y_m": 15.95
+    },
+    {
+      "t_s": 63.9,
+      "line_y_m": 15.975,
+      "line_upper_y_m": 15.975
+    },
+    {
+      "t_s": 64.0,
+      "line_y_m": 16.0,
+      "line_upper_y_m": 16.0
+    },
+    {
+      "t_s": 64.1,
+      "line_y_m": 16.025,
+      "line_upper_y_m": 16.025
+    },
+    {
+      "t_s": 64.2,
+      "line_y_m": 16.05,
+      "line_upper_y_m": 16.05
+    },
+    {
+      "t_s": 64.3,
+      "line_y_m": 16.075,
+      "line_upper_y_m": 16.075
+    },
+    {
+      "t_s": 64.4,
+      "line_y_m": 16.1,
+      "line_upper_y_m": 16.1
+    },
+    {
+      "t_s": 64.5,
+      "line_y_m": 16.125,
+      "line_upper_y_m": 16.125
+    },
+    {
+      "t_s": 64.6,
+      "line_y_m": 16.15,
+      "line_upper_y_m": 16.15
+    },
+    {
+      "t_s": 64.7,
+      "line_y_m": 16.175,
+      "line_upper_y_m": 16.175
+    },
+    {
+      "t_s": 64.8,
+      "line_y_m": 16.2,
+      "line_upper_y_m": 16.2
+    },
+    {
+      "t_s": 64.9,
+      "line_y_m": 16.225,
+      "line_upper_y_m": 16.225
+    },
+    {
+      "t_s": 65.0,
+      "line_y_m": 16.25,
+      "line_upper_y_m": 16.25
+    },
+    {
+      "t_s": 65.1,
+      "line_y_m": 16.275,
+      "line_upper_y_m": 16.275
+    },
+    {
+      "t_s": 65.2,
+      "line_y_m": 16.3,
+      "line_upper_y_m": 16.3
+    },
+    {
+      "t_s": 65.3,
+      "line_y_m": 16.325,
+      "line_upper_y_m": 16.325
+    },
+    {
+      "t_s": 65.4,
+      "line_y_m": 16.35,
+      "line_upper_y_m": 16.35
+    },
+    {
+      "t_s": 65.5,
+      "line_y_m": 16.375,
+      "line_upper_y_m": 16.375
+    },
+    {
+      "t_s": 65.6,
+      "line_y_m": 16.4,
+      "line_upper_y_m": 16.4
+    },
+    {
+      "t_s": 65.7,
+      "line_y_m": 16.425,
+      "line_upper_y_m": 16.425
+    },
+    {
+      "t_s": 65.8,
+      "line_y_m": 16.45,
+      "line_upper_y_m": 16.45
+    },
+    {
+      "t_s": 65.9,
+      "line_y_m": 16.475,
+      "line_upper_y_m": 16.475
+    },
+    {
+      "t_s": 66.0,
+      "line_y_m": 16.5,
+      "line_upper_y_m": 16.5
+    },
+    {
+      "t_s": 66.1,
+      "line_y_m": 16.525,
+      "line_upper_y_m": 16.525
+    },
+    {
+      "t_s": 66.2,
+      "line_y_m": 16.55,
+      "line_upper_y_m": 16.55
+    },
+    {
+      "t_s": 66.3,
+      "line_y_m": 16.575,
+      "line_upper_y_m": 16.575
+    },
+    {
+      "t_s": 66.4,
+      "line_y_m": 16.6,
+      "line_upper_y_m": 16.6
+    },
+    {
+      "t_s": 66.5,
+      "line_y_m": 16.625,
+      "line_upper_y_m": 16.625
+    },
+    {
+      "t_s": 66.6,
+      "line_y_m": 16.65,
+      "line_upper_y_m": 16.65
+    },
+    {
+      "t_s": 66.7,
+      "line_y_m": 16.675,
+      "line_upper_y_m": 16.675
+    },
+    {
+      "t_s": 66.8,
+      "line_y_m": 16.7,
+      "line_upper_y_m": 16.7
+    },
+    {
+      "t_s": 66.9,
+      "line_y_m": 16.725,
+      "line_upper_y_m": 16.725
+    },
+    {
+      "t_s": 67.0,
+      "line_y_m": 16.75,
+      "line_upper_y_m": 16.75
+    },
+    {
+      "t_s": 67.1,
+      "line_y_m": 16.775,
+      "line_upper_y_m": 16.775
+    },
+    {
+      "t_s": 67.2,
+      "line_y_m": 16.8,
+      "line_upper_y_m": 16.8
+    },
+    {
+      "t_s": 67.3,
+      "line_y_m": 16.825,
+      "line_upper_y_m": 16.825
+    },
+    {
+      "t_s": 67.4,
+      "line_y_m": 16.85,
+      "line_upper_y_m": 16.85
+    },
+    {
+      "t_s": 67.5,
+      "line_y_m": 16.875,
+      "line_upper_y_m": 16.875
+    },
+    {
+      "t_s": 67.6,
+      "line_y_m": 16.9,
+      "line_upper_y_m": 16.9
+    },
+    {
+      "t_s": 67.7,
+      "line_y_m": 16.925,
+      "line_upper_y_m": 16.925
+    },
+    {
+      "t_s": 67.8,
+      "line_y_m": 16.95,
+      "line_upper_y_m": 16.95
+    },
+    {
+      "t_s": 67.9,
+      "line_y_m": 16.975,
+      "line_upper_y_m": 16.975
+    },
+    {
+      "t_s": 68.0,
+      "line_y_m": 17.0,
+      "line_upper_y_m": 17.0
+    },
+    {
+      "t_s": 68.1,
+      "line_y_m": 17.025,
+      "line_upper_y_m": 17.025
+    },
+    {
+      "t_s": 68.2,
+      "line_y_m": 17.05,
+      "line_upper_y_m": 17.05
+    },
+    {
+      "t_s": 68.3,
+      "line_y_m": 17.075,
+      "line_upper_y_m": 17.075
+    },
+    {
+      "t_s": 68.4,
+      "line_y_m": 17.1,
+      "line_upper_y_m": 17.1
+    },
+    {
+      "t_s": 68.5,
+      "line_y_m": 17.125,
+      "line_upper_y_m": 17.125
+    },
+    {
+      "t_s": 68.6,
+      "line_y_m": 17.15,
+      "line_upper_y_m": 17.15
+    },
+    {
+      "t_s": 68.7,
+      "line_y_m": 17.175,
+      "line_upper_y_m": 17.175
+    },
+    {
+      "t_s": 68.8,
+      "line_y_m": 17.2,
+      "line_upper_y_m": 17.2
+    },
+    {
+      "t_s": 68.9,
+      "line_y_m": 17.225,
+      "line_upper_y_m": 17.225
+    },
+    {
+      "t_s": 69.0,
+      "line_y_m": 17.25,
+      "line_upper_y_m": 17.25
+    },
+    {
+      "t_s": 69.1,
+      "line_y_m": 17.275,
+      "line_upper_y_m": 17.275
+    },
+    {
+      "t_s": 69.2,
+      "line_y_m": 17.3,
+      "line_upper_y_m": 17.3
+    },
+    {
+      "t_s": 69.3,
+      "line_y_m": 17.325,
+      "line_upper_y_m": 17.325
+    },
+    {
+      "t_s": 69.4,
+      "line_y_m": 17.35,
+      "line_upper_y_m": 17.35
+    },
+    {
+      "t_s": 69.5,
+      "line_y_m": 17.375,
+      "line_upper_y_m": 17.375
+    },
+    {
+      "t_s": 69.6,
+      "line_y_m": 17.4,
+      "line_upper_y_m": 17.4
+    },
+    {
+      "t_s": 69.7,
+      "line_y_m": 17.425,
+      "line_upper_y_m": 17.425
+    },
+    {
+      "t_s": 69.8,
+      "line_y_m": 17.45,
+      "line_upper_y_m": 17.45
+    },
+    {
+      "t_s": 69.9,
+      "line_y_m": 17.475,
+      "line_upper_y_m": 17.475
+    },
+    {
+      "t_s": 70.0,
+      "line_y_m": 17.5,
+      "line_upper_y_m": 17.5
+    },
+    {
+      "t_s": 70.1,
+      "line_y_m": 17.525,
+      "line_upper_y_m": 17.525
+    },
+    {
+      "t_s": 70.2,
+      "line_y_m": 17.55,
+      "line_upper_y_m": 17.55
+    },
+    {
+      "t_s": 70.3,
+      "line_y_m": 17.575,
+      "line_upper_y_m": 17.575
+    },
+    {
+      "t_s": 70.4,
+      "line_y_m": 17.6,
+      "line_upper_y_m": 17.6
+    },
+    {
+      "t_s": 70.5,
+      "line_y_m": 17.625,
+      "line_upper_y_m": 17.625
+    },
+    {
+      "t_s": 70.6,
+      "line_y_m": 17.65,
+      "line_upper_y_m": 17.65
+    },
+    {
+      "t_s": 70.7,
+      "line_y_m": 17.675,
+      "line_upper_y_m": 17.675
+    },
+    {
+      "t_s": 70.8,
+      "line_y_m": 17.7,
+      "line_upper_y_m": 17.7
+    },
+    {
+      "t_s": 70.9,
+      "line_y_m": 17.725,
+      "line_upper_y_m": 17.725
+    },
+    {
+      "t_s": 71.0,
+      "line_y_m": 17.75,
+      "line_upper_y_m": 17.75
+    },
+    {
+      "t_s": 71.1,
+      "line_y_m": 17.775,
+      "line_upper_y_m": 17.775
+    },
+    {
+      "t_s": 71.2,
+      "line_y_m": 17.8,
+      "line_upper_y_m": 17.8
+    },
+    {
+      "t_s": 71.3,
+      "line_y_m": 17.825,
+      "line_upper_y_m": 17.825
+    },
+    {
+      "t_s": 71.4,
+      "line_y_m": 17.85,
+      "line_upper_y_m": 17.85
+    },
+    {
+      "t_s": 71.5,
+      "line_y_m": 17.875,
+      "line_upper_y_m": 17.875
+    },
+    {
+      "t_s": 71.6,
+      "line_y_m": 17.9,
+      "line_upper_y_m": 17.9
+    },
+    {
+      "t_s": 71.7,
+      "line_y_m": 17.925,
+      "line_upper_y_m": 17.925
+    },
+    {
+      "t_s": 71.8,
+      "line_y_m": 17.95,
+      "line_upper_y_m": 17.95
+    },
+    {
+      "t_s": 71.9,
+      "line_y_m": 17.975,
+      "line_upper_y_m": 17.975
+    },
+    {
+      "t_s": 72.0,
+      "line_y_m": 18.0,
+      "line_upper_y_m": 18.0
+    },
+    {
+      "t_s": 72.1,
+      "line_y_m": 18.025,
+      "line_upper_y_m": 18.025
+    },
+    {
+      "t_s": 72.2,
+      "line_y_m": 18.05,
+      "line_upper_y_m": 18.05
+    },
+    {
+      "t_s": 72.3,
+      "line_y_m": 18.075,
+      "line_upper_y_m": 18.075
+    },
+    {
+      "t_s": 72.4,
+      "line_y_m": 18.1,
+      "line_upper_y_m": 18.1
+    },
+    {
+      "t_s": 72.5,
+      "line_y_m": 18.125,
+      "line_upper_y_m": 18.125
+    },
+    {
+      "t_s": 72.6,
+      "line_y_m": 18.15,
+      "line_upper_y_m": 18.15
+    },
+    {
+      "t_s": 72.7,
+      "line_y_m": 18.175,
+      "line_upper_y_m": 18.175
+    },
+    {
+      "t_s": 72.8,
+      "line_y_m": 18.2,
+      "line_upper_y_m": 18.2
+    },
+    {
+      "t_s": 72.9,
+      "line_y_m": 18.225,
+      "line_upper_y_m": 18.225
+    },
+    {
+      "t_s": 73.0,
+      "line_y_m": 18.25,
+      "line_upper_y_m": 18.25
+    },
+    {
+      "t_s": 73.1,
+      "line_y_m": 18.275,
+      "line_upper_y_m": 18.275
+    },
+    {
+      "t_s": 73.2,
+      "line_y_m": 18.3,
+      "line_upper_y_m": 18.3
+    },
+    {
+      "t_s": 73.3,
+      "line_y_m": 18.325,
+      "line_upper_y_m": 18.325
+    },
+    {
+      "t_s": 73.4,
+      "line_y_m": 18.35,
+      "line_upper_y_m": 18.35
+    },
+    {
+      "t_s": 73.5,
+      "line_y_m": 18.375,
+      "line_upper_y_m": 18.375
+    },
+    {
+      "t_s": 73.6,
+      "line_y_m": 18.4,
+      "line_upper_y_m": 18.4
+    },
+    {
+      "t_s": 73.7,
+      "line_y_m": 18.425,
+      "line_upper_y_m": 18.425
+    },
+    {
+      "t_s": 73.8,
+      "line_y_m": 18.45,
+      "line_upper_y_m": 18.45
+    },
+    {
+      "t_s": 73.9,
+      "line_y_m": 18.475,
+      "line_upper_y_m": 18.475
+    },
+    {
+      "t_s": 74.0,
+      "line_y_m": 18.5,
+      "line_upper_y_m": 18.5
+    },
+    {
+      "t_s": 74.1,
+      "line_y_m": 18.525,
+      "line_upper_y_m": 18.525
+    },
+    {
+      "t_s": 74.2,
+      "line_y_m": 18.55,
+      "line_upper_y_m": 18.55
+    },
+    {
+      "t_s": 74.3,
+      "line_y_m": 18.575,
+      "line_upper_y_m": 18.575
+    },
+    {
+      "t_s": 74.4,
+      "line_y_m": 18.6,
+      "line_upper_y_m": 18.6
+    },
+    {
+      "t_s": 74.5,
+      "line_y_m": 18.625,
+      "line_upper_y_m": 18.625
+    },
+    {
+      "t_s": 74.6,
+      "line_y_m": 18.65,
+      "line_upper_y_m": 18.65
+    },
+    {
+      "t_s": 74.7,
+      "line_y_m": 18.675,
+      "line_upper_y_m": 18.675
+    },
+    {
+      "t_s": 74.8,
+      "line_y_m": 18.7,
+      "line_upper_y_m": 18.7
+    },
+    {
+      "t_s": 74.9,
+      "line_y_m": 18.725,
+      "line_upper_y_m": 18.725
+    },
+    {
+      "t_s": 75.0,
+      "line_y_m": 18.75,
+      "line_upper_y_m": 18.75
+    },
+    {
+      "t_s": 75.1,
+      "line_y_m": 18.775,
+      "line_upper_y_m": 18.775
+    },
+    {
+      "t_s": 75.2,
+      "line_y_m": 18.8,
+      "line_upper_y_m": 18.8
+    },
+    {
+      "t_s": 75.3,
+      "line_y_m": 18.825,
+      "line_upper_y_m": 18.825
+    },
+    {
+      "t_s": 75.4,
+      "line_y_m": 18.85,
+      "line_upper_y_m": 18.85
+    },
+    {
+      "t_s": 75.5,
+      "line_y_m": 18.875,
+      "line_upper_y_m": 18.875
+    },
+    {
+      "t_s": 75.6,
+      "line_y_m": 18.9,
+      "line_upper_y_m": 18.9
+    },
+    {
+      "t_s": 75.7,
+      "line_y_m": 18.925,
+      "line_upper_y_m": 18.925
+    },
+    {
+      "t_s": 75.8,
+      "line_y_m": 18.95,
+      "line_upper_y_m": 18.95
+    },
+    {
+      "t_s": 75.9,
+      "line_y_m": 18.975,
+      "line_upper_y_m": 18.975
+    },
+    {
+      "t_s": 76.0,
+      "line_y_m": 19.0,
+      "line_upper_y_m": 19.0
+    },
+    {
+      "t_s": 76.1,
+      "line_y_m": 19.025,
+      "line_upper_y_m": 19.025
+    },
+    {
+      "t_s": 76.2,
+      "line_y_m": 19.05,
+      "line_upper_y_m": 19.05
+    },
+    {
+      "t_s": 76.3,
+      "line_y_m": 19.075,
+      "line_upper_y_m": 19.075
+    },
+    {
+      "t_s": 76.4,
+      "line_y_m": 19.1,
+      "line_upper_y_m": 19.1
+    },
+    {
+      "t_s": 76.5,
+      "line_y_m": 19.125,
+      "line_upper_y_m": 19.125
+    },
+    {
+      "t_s": 76.6,
+      "line_y_m": 19.15,
+      "line_upper_y_m": 19.15
+    },
+    {
+      "t_s": 76.7,
+      "line_y_m": 19.175,
+      "line_upper_y_m": 19.175
+    },
+    {
+      "t_s": 76.8,
+      "line_y_m": 19.2,
+      "line_upper_y_m": 19.2
+    },
+    {
+      "t_s": 76.9,
+      "line_y_m": 19.225,
+      "line_upper_y_m": 19.225
+    },
+    {
+      "t_s": 77.0,
+      "line_y_m": 19.25,
+      "line_upper_y_m": 19.25
+    },
+    {
+      "t_s": 77.1,
+      "line_y_m": 19.275,
+      "line_upper_y_m": 19.275
+    },
+    {
+      "t_s": 77.2,
+      "line_y_m": 19.3,
+      "line_upper_y_m": 19.3
+    },
+    {
+      "t_s": 77.3,
+      "line_y_m": 19.325,
+      "line_upper_y_m": 19.325
+    },
+    {
+      "t_s": 77.4,
+      "line_y_m": 19.35,
+      "line_upper_y_m": 19.35
+    },
+    {
+      "t_s": 77.5,
+      "line_y_m": 19.375,
+      "line_upper_y_m": 19.375
+    },
+    {
+      "t_s": 77.6,
+      "line_y_m": 19.4,
+      "line_upper_y_m": 19.4
+    },
+    {
+      "t_s": 77.7,
+      "line_y_m": 19.425,
+      "line_upper_y_m": 19.425
+    },
+    {
+      "t_s": 77.8,
+      "line_y_m": 19.45,
+      "line_upper_y_m": 19.45
+    },
+    {
+      "t_s": 77.9,
+      "line_y_m": 19.475,
+      "line_upper_y_m": 19.475
+    },
+    {
+      "t_s": 78.0,
+      "line_y_m": 19.5,
+      "line_upper_y_m": 19.5
+    },
+    {
+      "t_s": 78.1,
+      "line_y_m": 19.525,
+      "line_upper_y_m": 19.525
+    },
+    {
+      "t_s": 78.2,
+      "line_y_m": 19.55,
+      "line_upper_y_m": 19.55
+    },
+    {
+      "t_s": 78.3,
+      "line_y_m": 19.575,
+      "line_upper_y_m": 19.575
+    },
+    {
+      "t_s": 78.4,
+      "line_y_m": 19.6,
+      "line_upper_y_m": 19.6
+    },
+    {
+      "t_s": 78.5,
+      "line_y_m": 19.625,
+      "line_upper_y_m": 19.625
+    },
+    {
+      "t_s": 78.6,
+      "line_y_m": 19.65,
+      "line_upper_y_m": 19.65
+    },
+    {
+      "t_s": 78.7,
+      "line_y_m": 19.675,
+      "line_upper_y_m": 19.675
+    },
+    {
+      "t_s": 78.8,
+      "line_y_m": 19.7,
+      "line_upper_y_m": 19.7
+    },
+    {
+      "t_s": 78.9,
+      "line_y_m": 19.725,
+      "line_upper_y_m": 19.725
+    },
+    {
+      "t_s": 79.0,
+      "line_y_m": 19.75,
+      "line_upper_y_m": 19.75
+    },
+    {
+      "t_s": 79.1,
+      "line_y_m": 19.775,
+      "line_upper_y_m": 19.775
+    },
+    {
+      "t_s": 79.2,
+      "line_y_m": 19.8,
+      "line_upper_y_m": 19.8
+    },
+    {
+      "t_s": 79.3,
+      "line_y_m": 19.825,
+      "line_upper_y_m": 19.825
+    },
+    {
+      "t_s": 79.4,
+      "line_y_m": 19.85,
+      "line_upper_y_m": 19.85
+    },
+    {
+      "t_s": 79.5,
+      "line_y_m": 19.875,
+      "line_upper_y_m": 19.875
+    },
+    {
+      "t_s": 79.6,
+      "line_y_m": 19.9,
+      "line_upper_y_m": 19.9
+    },
+    {
+      "t_s": 79.7,
+      "line_y_m": 19.925,
+      "line_upper_y_m": 19.925
+    },
+    {
+      "t_s": 79.8,
+      "line_y_m": 19.95,
+      "line_upper_y_m": 19.95
+    },
+    {
+      "t_s": 79.9,
+      "line_y_m": 19.975,
+      "line_upper_y_m": 19.975
+    },
+    {
+      "t_s": 80.0,
+      "line_y_m": 20.0,
+      "line_upper_y_m": 20.0
+    },
+    {
+      "t_s": 80.1,
+      "line_y_m": 20.025,
+      "line_upper_y_m": 20.025
+    },
+    {
+      "t_s": 80.2,
+      "line_y_m": 20.05,
+      "line_upper_y_m": 20.05
+    },
+    {
+      "t_s": 80.3,
+      "line_y_m": 20.075,
+      "line_upper_y_m": 20.075
+    },
+    {
+      "t_s": 80.4,
+      "line_y_m": 20.1,
+      "line_upper_y_m": 20.1
+    },
+    {
+      "t_s": 80.5,
+      "line_y_m": 20.125,
+      "line_upper_y_m": 20.125
+    },
+    {
+      "t_s": 80.6,
+      "line_y_m": 20.15,
+      "line_upper_y_m": 20.15
+    },
+    {
+      "t_s": 80.7,
+      "line_y_m": 20.175,
+      "line_upper_y_m": 20.175
+    },
+    {
+      "t_s": 80.8,
+      "line_y_m": 20.2,
+      "line_upper_y_m": 20.2
+    },
+    {
+      "t_s": 80.9,
+      "line_y_m": 20.225,
+      "line_upper_y_m": 20.225
+    },
+    {
+      "t_s": 81.0,
+      "line_y_m": 20.25,
+      "line_upper_y_m": 20.25
+    },
+    {
+      "t_s": 81.1,
+      "line_y_m": 20.275,
+      "line_upper_y_m": 20.275
+    },
+    {
+      "t_s": 81.2,
+      "line_y_m": 20.3,
+      "line_upper_y_m": 20.3
+    },
+    {
+      "t_s": 81.3,
+      "line_y_m": 20.325,
+      "line_upper_y_m": 20.325
+    },
+    {
+      "t_s": 81.4,
+      "line_y_m": 20.35,
+      "line_upper_y_m": 20.35
+    },
+    {
+      "t_s": 81.5,
+      "line_y_m": 20.375,
+      "line_upper_y_m": 20.375
+    },
+    {
+      "t_s": 81.6,
+      "line_y_m": 20.4,
+      "line_upper_y_m": 20.4
+    },
+    {
+      "t_s": 81.7,
+      "line_y_m": 20.425,
+      "line_upper_y_m": 20.425
+    },
+    {
+      "t_s": 81.8,
+      "line_y_m": 20.45,
+      "line_upper_y_m": 20.45
+    },
+    {
+      "t_s": 81.9,
+      "line_y_m": 20.475,
+      "line_upper_y_m": 20.475
+    },
+    {
+      "t_s": 82.0,
+      "line_y_m": 20.5,
+      "line_upper_y_m": 20.5
+    },
+    {
+      "t_s": 82.1,
+      "line_y_m": 20.525,
+      "line_upper_y_m": 20.525
+    },
+    {
+      "t_s": 82.2,
+      "line_y_m": 20.55,
+      "line_upper_y_m": 20.55
+    },
+    {
+      "t_s": 82.3,
+      "line_y_m": 20.575,
+      "line_upper_y_m": 20.575
+    },
+    {
+      "t_s": 82.4,
+      "line_y_m": 20.6,
+      "line_upper_y_m": 20.6
+    },
+    {
+      "t_s": 82.5,
+      "line_y_m": 20.625,
+      "line_upper_y_m": 20.625
+    },
+    {
+      "t_s": 82.6,
+      "line_y_m": 20.65,
+      "line_upper_y_m": 20.65
+    },
+    {
+      "t_s": 82.7,
+      "line_y_m": 20.675,
+      "line_upper_y_m": 20.675
+    },
+    {
+      "t_s": 82.8,
+      "line_y_m": 20.7,
+      "line_upper_y_m": 20.7
+    },
+    {
+      "t_s": 82.9,
+      "line_y_m": 20.725,
+      "line_upper_y_m": 20.725
+    },
+    {
+      "t_s": 83.0,
+      "line_y_m": 20.75,
+      "line_upper_y_m": 20.75
+    },
+    {
+      "t_s": 83.1,
+      "line_y_m": 20.775,
+      "line_upper_y_m": 20.775
+    },
+    {
+      "t_s": 83.2,
+      "line_y_m": 20.8,
+      "line_upper_y_m": 20.8
+    },
+    {
+      "t_s": 83.3,
+      "line_y_m": 20.825,
+      "line_upper_y_m": 20.825
+    },
+    {
+      "t_s": 83.4,
+      "line_y_m": 20.85,
+      "line_upper_y_m": 20.85
+    },
+    {
+      "t_s": 83.5,
+      "line_y_m": 20.875,
+      "line_upper_y_m": 20.875
+    },
+    {
+      "t_s": 83.6,
+      "line_y_m": 20.9,
+      "line_upper_y_m": 20.9
+    },
+    {
+      "t_s": 83.7,
+      "line_y_m": 20.925,
+      "line_upper_y_m": 20.925
+    },
+    {
+      "t_s": 83.8,
+      "line_y_m": 20.95,
+      "line_upper_y_m": 20.95
+    },
+    {
+      "t_s": 83.9,
+      "line_y_m": 20.975,
+      "line_upper_y_m": 20.975
+    },
+    {
+      "t_s": 84.0,
+      "line_y_m": 21.0,
+      "line_upper_y_m": 21.0
+    },
+    {
+      "t_s": 84.1,
+      "line_y_m": 21.025,
+      "line_upper_y_m": 21.025
+    },
+    {
+      "t_s": 84.2,
+      "line_y_m": 21.05,
+      "line_upper_y_m": 21.05
+    },
+    {
+      "t_s": 84.3,
+      "line_y_m": 21.075,
+      "line_upper_y_m": 21.075
+    },
+    {
+      "t_s": 84.4,
+      "line_y_m": 21.1,
+      "line_upper_y_m": 21.1
+    },
+    {
+      "t_s": 84.5,
+      "line_y_m": 21.125,
+      "line_upper_y_m": 21.125
+    },
+    {
+      "t_s": 84.6,
+      "line_y_m": 21.15,
+      "line_upper_y_m": 21.15
+    },
+    {
+      "t_s": 84.7,
+      "line_y_m": 21.175,
+      "line_upper_y_m": 21.175
+    },
+    {
+      "t_s": 84.8,
+      "line_y_m": 21.2,
+      "line_upper_y_m": 21.2
+    },
+    {
+      "t_s": 84.9,
+      "line_y_m": 21.225,
+      "line_upper_y_m": 21.225
+    },
+    {
+      "t_s": 85.0,
+      "line_y_m": 21.25,
+      "line_upper_y_m": 21.25
+    },
+    {
+      "t_s": 85.1,
+      "line_y_m": 21.275,
+      "line_upper_y_m": 21.275
+    },
+    {
+      "t_s": 85.2,
+      "line_y_m": 21.3,
+      "line_upper_y_m": 21.3
+    },
+    {
+      "t_s": 85.3,
+      "line_y_m": 21.325,
+      "line_upper_y_m": 21.325
+    },
+    {
+      "t_s": 85.4,
+      "line_y_m": 21.35,
+      "line_upper_y_m": 21.35
+    },
+    {
+      "t_s": 85.5,
+      "line_y_m": 21.375,
+      "line_upper_y_m": 21.375
+    },
+    {
+      "t_s": 85.6,
+      "line_y_m": 21.4,
+      "line_upper_y_m": 21.4
+    },
+    {
+      "t_s": 85.7,
+      "line_y_m": 21.425,
+      "line_upper_y_m": 21.425
+    },
+    {
+      "t_s": 85.8,
+      "line_y_m": 21.45,
+      "line_upper_y_m": 21.45
+    },
+    {
+      "t_s": 85.9,
+      "line_y_m": 21.475,
+      "line_upper_y_m": 21.475
+    },
+    {
+      "t_s": 86.0,
+      "line_y_m": 21.5,
+      "line_upper_y_m": 21.5
+    },
+    {
+      "t_s": 86.1,
+      "line_y_m": 21.525,
+      "line_upper_y_m": 21.525
+    },
+    {
+      "t_s": 86.2,
+      "line_y_m": 21.55,
+      "line_upper_y_m": 21.55
+    },
+    {
+      "t_s": 86.3,
+      "line_y_m": 21.575,
+      "line_upper_y_m": 21.575
+    },
+    {
+      "t_s": 86.4,
+      "line_y_m": 21.6,
+      "line_upper_y_m": 21.6
+    },
+    {
+      "t_s": 86.5,
+      "line_y_m": 21.625,
+      "line_upper_y_m": 21.625
+    },
+    {
+      "t_s": 86.6,
+      "line_y_m": 21.65,
+      "line_upper_y_m": 21.65
+    },
+    {
+      "t_s": 86.7,
+      "line_y_m": 21.675,
+      "line_upper_y_m": 21.675
+    },
+    {
+      "t_s": 86.8,
+      "line_y_m": 21.7,
+      "line_upper_y_m": 21.7
+    },
+    {
+      "t_s": 86.9,
+      "line_y_m": 21.725,
+      "line_upper_y_m": 21.725
+    },
+    {
+      "t_s": 87.0,
+      "line_y_m": 21.75,
+      "line_upper_y_m": 21.75
+    },
+    {
+      "t_s": 87.1,
+      "line_y_m": 21.775,
+      "line_upper_y_m": 21.775
+    },
+    {
+      "t_s": 87.2,
+      "line_y_m": 21.8,
+      "line_upper_y_m": 21.8
+    },
+    {
+      "t_s": 87.3,
+      "line_y_m": 21.825,
+      "line_upper_y_m": 21.825
+    },
+    {
+      "t_s": 87.4,
+      "line_y_m": 21.85,
+      "line_upper_y_m": 21.85
+    },
+    {
+      "t_s": 87.5,
+      "line_y_m": 21.875,
+      "line_upper_y_m": 21.875
+    },
+    {
+      "t_s": 87.6,
+      "line_y_m": 21.9,
+      "line_upper_y_m": 21.9
+    },
+    {
+      "t_s": 87.7,
+      "line_y_m": 21.925,
+      "line_upper_y_m": 21.925
+    },
+    {
+      "t_s": 87.8,
+      "line_y_m": 21.95,
+      "line_upper_y_m": 21.95
+    },
+    {
+      "t_s": 87.9,
+      "line_y_m": 21.975,
+      "line_upper_y_m": 21.975
+    },
+    {
+      "t_s": 88.0,
+      "line_y_m": 22.0,
+      "line_upper_y_m": 22.0
+    },
+    {
+      "t_s": 88.1,
+      "line_y_m": 22.025,
+      "line_upper_y_m": 22.025
+    },
+    {
+      "t_s": 88.2,
+      "line_y_m": 22.05,
+      "line_upper_y_m": 22.05
+    },
+    {
+      "t_s": 88.3,
+      "line_y_m": 22.075,
+      "line_upper_y_m": 22.075
+    },
+    {
+      "t_s": 88.4,
+      "line_y_m": 22.1,
+      "line_upper_y_m": 22.1
+    },
+    {
+      "t_s": 88.5,
+      "line_y_m": 22.125,
+      "line_upper_y_m": 22.125
+    },
+    {
+      "t_s": 88.6,
+      "line_y_m": 22.15,
+      "line_upper_y_m": 22.15
+    },
+    {
+      "t_s": 88.7,
+      "line_y_m": 22.175,
+      "line_upper_y_m": 22.175
+    },
+    {
+      "t_s": 88.8,
+      "line_y_m": 22.2,
+      "line_upper_y_m": 22.2
+    },
+    {
+      "t_s": 88.9,
+      "line_y_m": 22.225,
+      "line_upper_y_m": 22.225
+    },
+    {
+      "t_s": 89.0,
+      "line_y_m": 22.25,
+      "line_upper_y_m": 22.25
+    },
+    {
+      "t_s": 89.1,
+      "line_y_m": 22.275,
+      "line_upper_y_m": 22.275
+    },
+    {
+      "t_s": 89.2,
+      "line_y_m": 22.3,
+      "line_upper_y_m": 22.3
+    },
+    {
+      "t_s": 89.3,
+      "line_y_m": 22.325,
+      "line_upper_y_m": 22.325
+    },
+    {
+      "t_s": 89.4,
+      "line_y_m": 22.35,
+      "line_upper_y_m": 22.35
+    },
+    {
+      "t_s": 89.5,
+      "line_y_m": 22.375,
+      "line_upper_y_m": 22.375
+    },
+    {
+      "t_s": 89.6,
+      "line_y_m": 22.4,
+      "line_upper_y_m": 22.4
+    },
+    {
+      "t_s": 89.7,
+      "line_y_m": 22.425,
+      "line_upper_y_m": 22.425
+    },
+    {
+      "t_s": 89.8,
+      "line_y_m": 22.45,
+      "line_upper_y_m": 22.45
+    },
+    {
+      "t_s": 89.9,
+      "line_y_m": 22.475,
+      "line_upper_y_m": 22.475
+    },
+    {
+      "t_s": 90.0,
+      "line_y_m": 22.5,
+      "line_upper_y_m": 22.5
+    },
+    {
+      "t_s": 90.1,
+      "line_y_m": 22.525,
+      "line_upper_y_m": 22.525
+    },
+    {
+      "t_s": 90.2,
+      "line_y_m": 22.55,
+      "line_upper_y_m": 22.55
+    },
+    {
+      "t_s": 90.3,
+      "line_y_m": 22.575,
+      "line_upper_y_m": 22.575
+    },
+    {
+      "t_s": 90.4,
+      "line_y_m": 22.6,
+      "line_upper_y_m": 22.6
+    },
+    {
+      "t_s": 90.5,
+      "line_y_m": 22.625,
+      "line_upper_y_m": 22.625
+    },
+    {
+      "t_s": 90.6,
+      "line_y_m": 22.65,
+      "line_upper_y_m": 22.65
+    },
+    {
+      "t_s": 90.7,
+      "line_y_m": 22.675,
+      "line_upper_y_m": 22.675
+    },
+    {
+      "t_s": 90.8,
+      "line_y_m": 22.7,
+      "line_upper_y_m": 22.7
+    },
+    {
+      "t_s": 90.9,
+      "line_y_m": 22.725,
+      "line_upper_y_m": 22.725
+    },
+    {
+      "t_s": 91.0,
+      "line_y_m": 22.75,
+      "line_upper_y_m": 22.75
+    },
+    {
+      "t_s": 91.1,
+      "line_y_m": 22.775,
+      "line_upper_y_m": 22.775
+    },
+    {
+      "t_s": 91.2,
+      "line_y_m": 22.8,
+      "line_upper_y_m": 22.8
+    },
+    {
+      "t_s": 91.3,
+      "line_y_m": 22.825,
+      "line_upper_y_m": 22.825
+    },
+    {
+      "t_s": 91.4,
+      "line_y_m": 22.85,
+      "line_upper_y_m": 22.85
+    },
+    {
+      "t_s": 91.5,
+      "line_y_m": 22.875,
+      "line_upper_y_m": 22.875
+    },
+    {
+      "t_s": 91.6,
+      "line_y_m": 22.9,
+      "line_upper_y_m": 22.9
+    },
+    {
+      "t_s": 91.7,
+      "line_y_m": 22.925,
+      "line_upper_y_m": 22.925
+    },
+    {
+      "t_s": 91.8,
+      "line_y_m": 22.95,
+      "line_upper_y_m": 22.95
+    },
+    {
+      "t_s": 91.9,
+      "line_y_m": 22.975,
+      "line_upper_y_m": 22.975
+    },
+    {
+      "t_s": 92.0,
+      "line_y_m": 23.0,
+      "line_upper_y_m": 23.0
+    },
+    {
+      "t_s": 92.1,
+      "line_y_m": 23.025,
+      "line_upper_y_m": 23.025
+    },
+    {
+      "t_s": 92.2,
+      "line_y_m": 23.05,
+      "line_upper_y_m": 23.05
+    },
+    {
+      "t_s": 92.3,
+      "line_y_m": 23.075,
+      "line_upper_y_m": 23.075
+    },
+    {
+      "t_s": 92.4,
+      "line_y_m": 23.1,
+      "line_upper_y_m": 23.1
+    },
+    {
+      "t_s": 92.5,
+      "line_y_m": 23.125,
+      "line_upper_y_m": 23.125
+    },
+    {
+      "t_s": 92.6,
+      "line_y_m": 23.15,
+      "line_upper_y_m": 23.15
+    },
+    {
+      "t_s": 92.7,
+      "line_y_m": 23.175,
+      "line_upper_y_m": 23.175
+    },
+    {
+      "t_s": 92.8,
+      "line_y_m": 23.2,
+      "line_upper_y_m": 23.2
+    },
+    {
+      "t_s": 92.9,
+      "line_y_m": 23.225,
+      "line_upper_y_m": 23.225
+    },
+    {
+      "t_s": 93.0,
+      "line_y_m": 23.25,
+      "line_upper_y_m": 23.25
+    },
+    {
+      "t_s": 93.1,
+      "line_y_m": 23.275,
+      "line_upper_y_m": 23.275
+    },
+    {
+      "t_s": 93.2,
+      "line_y_m": 23.3,
+      "line_upper_y_m": 23.3
+    },
+    {
+      "t_s": 93.3,
+      "line_y_m": 23.325,
+      "line_upper_y_m": 23.325
+    },
+    {
+      "t_s": 93.4,
+      "line_y_m": 23.35,
+      "line_upper_y_m": 23.35
+    },
+    {
+      "t_s": 93.5,
+      "line_y_m": 23.375,
+      "line_upper_y_m": 23.375
+    },
+    {
+      "t_s": 93.6,
+      "line_y_m": 23.4,
+      "line_upper_y_m": 23.4
+    },
+    {
+      "t_s": 93.7,
+      "line_y_m": 23.425,
+      "line_upper_y_m": 23.425
+    },
+    {
+      "t_s": 93.8,
+      "line_y_m": 23.45,
+      "line_upper_y_m": 23.45
+    },
+    {
+      "t_s": 93.9,
+      "line_y_m": 23.475,
+      "line_upper_y_m": 23.475
+    },
+    {
+      "t_s": 94.0,
+      "line_y_m": 23.5,
+      "line_upper_y_m": 23.5
+    },
+    {
+      "t_s": 94.1,
+      "line_y_m": 23.525,
+      "line_upper_y_m": 23.525
+    },
+    {
+      "t_s": 94.2,
+      "line_y_m": 23.55,
+      "line_upper_y_m": 23.55
+    },
+    {
+      "t_s": 94.3,
+      "line_y_m": 23.575,
+      "line_upper_y_m": 23.575
+    },
+    {
+      "t_s": 94.4,
+      "line_y_m": 23.6,
+      "line_upper_y_m": 23.6
+    },
+    {
+      "t_s": 94.5,
+      "line_y_m": 23.625,
+      "line_upper_y_m": 23.625
+    },
+    {
+      "t_s": 94.6,
+      "line_y_m": 23.65,
+      "line_upper_y_m": 23.65
+    },
+    {
+      "t_s": 94.7,
+      "line_y_m": 23.675,
+      "line_upper_y_m": 23.675
+    },
+    {
+      "t_s": 94.8,
+      "line_y_m": 23.7,
+      "line_upper_y_m": 23.7
+    },
+    {
+      "t_s": 94.9,
+      "line_y_m": 23.725,
+      "line_upper_y_m": 23.725
+    },
+    {
+      "t_s": 95.0,
+      "line_y_m": 23.75,
+      "line_upper_y_m": 23.75
+    },
+    {
+      "t_s": 95.1,
+      "line_y_m": 23.775,
+      "line_upper_y_m": 23.775
+    },
+    {
+      "t_s": 95.2,
+      "line_y_m": 23.8,
+      "line_upper_y_m": 23.8
+    },
+    {
+      "t_s": 95.3,
+      "line_y_m": 23.825,
+      "line_upper_y_m": 23.825
+    },
+    {
+      "t_s": 95.4,
+      "line_y_m": 23.85,
+      "line_upper_y_m": 23.85
+    },
+    {
+      "t_s": 95.5,
+      "line_y_m": 23.875,
+      "line_upper_y_m": 23.875
+    },
+    {
+      "t_s": 95.6,
+      "line_y_m": 23.9,
+      "line_upper_y_m": 23.9
+    },
+    {
+      "t_s": 95.7,
+      "line_y_m": 23.925,
+      "line_upper_y_m": 23.925
+    },
+    {
+      "t_s": 95.8,
+      "line_y_m": 23.95,
+      "line_upper_y_m": 23.95
+    },
+    {
+      "t_s": 95.9,
+      "line_y_m": 23.975,
+      "line_upper_y_m": 23.975
+    },
+    {
+      "t_s": 96.0,
+      "line_y_m": 24.0,
+      "line_upper_y_m": 24.0
+    },
+    {
+      "t_s": 96.1,
+      "line_y_m": 24.025,
+      "line_upper_y_m": 24.025
+    },
+    {
+      "t_s": 96.2,
+      "line_y_m": 24.05,
+      "line_upper_y_m": 24.05
+    },
+    {
+      "t_s": 96.3,
+      "line_y_m": 24.075,
+      "line_upper_y_m": 24.075
+    },
+    {
+      "t_s": 96.4,
+      "line_y_m": 24.1,
+      "line_upper_y_m": 24.1
+    },
+    {
+      "t_s": 96.5,
+      "line_y_m": 24.125,
+      "line_upper_y_m": 24.125
+    },
+    {
+      "t_s": 96.6,
+      "line_y_m": 24.15,
+      "line_upper_y_m": 24.15
+    },
+    {
+      "t_s": 96.7,
+      "line_y_m": 24.175,
+      "line_upper_y_m": 24.175
+    },
+    {
+      "t_s": 96.8,
+      "line_y_m": 24.2,
+      "line_upper_y_m": 24.2
+    },
+    {
+      "t_s": 96.9,
+      "line_y_m": 24.225,
+      "line_upper_y_m": 24.225
+    },
+    {
+      "t_s": 97.0,
+      "line_y_m": 24.25,
+      "line_upper_y_m": 24.25
+    },
+    {
+      "t_s": 97.1,
+      "line_y_m": 24.275,
+      "line_upper_y_m": 24.275
+    },
+    {
+      "t_s": 97.2,
+      "line_y_m": 24.3,
+      "line_upper_y_m": 24.3
+    },
+    {
+      "t_s": 97.3,
+      "line_y_m": 24.325,
+      "line_upper_y_m": 24.325
+    },
+    {
+      "t_s": 97.4,
+      "line_y_m": 24.35,
+      "line_upper_y_m": 24.35
+    },
+    {
+      "t_s": 97.5,
+      "line_y_m": 24.375,
+      "line_upper_y_m": 24.375
+    },
+    {
+      "t_s": 97.6,
+      "line_y_m": 24.4,
+      "line_upper_y_m": 24.4
+    },
+    {
+      "t_s": 97.7,
+      "line_y_m": 24.425,
+      "line_upper_y_m": 24.425
+    },
+    {
+      "t_s": 97.8,
+      "line_y_m": 24.45,
+      "line_upper_y_m": 24.45
+    },
+    {
+      "t_s": 97.9,
+      "line_y_m": 24.475,
+      "line_upper_y_m": 24.475
+    },
+    {
+      "t_s": 98.0,
+      "line_y_m": 24.5,
+      "line_upper_y_m": 24.5
+    },
+    {
+      "t_s": 98.1,
+      "line_y_m": 24.525,
+      "line_upper_y_m": 24.525
+    },
+    {
+      "t_s": 98.2,
+      "line_y_m": 24.55,
+      "line_upper_y_m": 24.55
+    },
+    {
+      "t_s": 98.3,
+      "line_y_m": 24.575,
+      "line_upper_y_m": 24.575
+    },
+    {
+      "t_s": 98.4,
+      "line_y_m": 24.6,
+      "line_upper_y_m": 24.6
+    },
+    {
+      "t_s": 98.5,
+      "line_y_m": 24.625,
+      "line_upper_y_m": 24.625
+    },
+    {
+      "t_s": 98.6,
+      "line_y_m": 24.65,
+      "line_upper_y_m": 24.65
+    },
+    {
+      "t_s": 98.7,
+      "line_y_m": 24.675,
+      "line_upper_y_m": 24.675
+    },
+    {
+      "t_s": 98.8,
+      "line_y_m": 24.7,
+      "line_upper_y_m": 24.7
+    },
+    {
+      "t_s": 98.9,
+      "line_y_m": 24.725,
+      "line_upper_y_m": 24.725
+    },
+    {
+      "t_s": 99.0,
+      "line_y_m": 24.75,
+      "line_upper_y_m": 24.75
+    },
+    {
+      "t_s": 99.1,
+      "line_y_m": 24.775,
+      "line_upper_y_m": 24.775
+    },
+    {
+      "t_s": 99.2,
+      "line_y_m": 24.8,
+      "line_upper_y_m": 24.8
+    },
+    {
+      "t_s": 99.3,
+      "line_y_m": 24.825,
+      "line_upper_y_m": 24.825
+    },
+    {
+      "t_s": 99.4,
+      "line_y_m": 24.85,
+      "line_upper_y_m": 24.85
+    },
+    {
+      "t_s": 99.5,
+      "line_y_m": 24.875,
+      "line_upper_y_m": 24.875
+    },
+    {
+      "t_s": 99.6,
+      "line_y_m": 24.9,
+      "line_upper_y_m": 24.9
+    },
+    {
+      "t_s": 99.7,
+      "line_y_m": 24.925,
+      "line_upper_y_m": 24.925
+    },
+    {
+      "t_s": 99.8,
+      "line_y_m": 24.95,
+      "line_upper_y_m": 24.95
+    },
+    {
+      "t_s": 99.9,
+      "line_y_m": 24.975,
+      "line_upper_y_m": 24.975
+    },
+    {
+      "t_s": 100.0,
+      "line_y_m": 25.0,
+      "line_upper_y_m": 25.0
+    },
+    {
+      "t_s": 100.1,
+      "line_y_m": 25.025,
+      "line_upper_y_m": 25.025
+    },
+    {
+      "t_s": 100.2,
+      "line_y_m": 25.05,
+      "line_upper_y_m": 25.05
+    },
+    {
+      "t_s": 100.3,
+      "line_y_m": 25.075,
+      "line_upper_y_m": 25.075
+    },
+    {
+      "t_s": 100.4,
+      "line_y_m": 25.1,
+      "line_upper_y_m": 25.1
+    },
+    {
+      "t_s": 100.5,
+      "line_y_m": 25.125,
+      "line_upper_y_m": 25.125
+    },
+    {
+      "t_s": 100.6,
+      "line_y_m": 25.15,
+      "line_upper_y_m": 25.15
+    },
+    {
+      "t_s": 100.7,
+      "line_y_m": 25.175,
+      "line_upper_y_m": 25.175
+    },
+    {
+      "t_s": 100.8,
+      "line_y_m": 25.2,
+      "line_upper_y_m": 25.2
+    },
+    {
+      "t_s": 100.9,
+      "line_y_m": 25.225,
+      "line_upper_y_m": 25.225
+    },
+    {
+      "t_s": 101.0,
+      "line_y_m": 25.25,
+      "line_upper_y_m": 25.25
+    },
+    {
+      "t_s": 101.1,
+      "line_y_m": 25.275,
+      "line_upper_y_m": 25.275
+    },
+    {
+      "t_s": 101.2,
+      "line_y_m": 25.3,
+      "line_upper_y_m": 25.3
+    },
+    {
+      "t_s": 101.3,
+      "line_y_m": 25.325,
+      "line_upper_y_m": 25.325
+    },
+    {
+      "t_s": 101.4,
+      "line_y_m": 25.35,
+      "line_upper_y_m": 25.35
+    },
+    {
+      "t_s": 101.5,
+      "line_y_m": 25.375,
+      "line_upper_y_m": 25.375
+    },
+    {
+      "t_s": 101.6,
+      "line_y_m": 25.4,
+      "line_upper_y_m": 25.4
+    },
+    {
+      "t_s": 101.7,
+      "line_y_m": 25.425,
+      "line_upper_y_m": 25.425
+    },
+    {
+      "t_s": 101.8,
+      "line_y_m": 25.45,
+      "line_upper_y_m": 25.45
+    },
+    {
+      "t_s": 101.9,
+      "line_y_m": 25.475,
+      "line_upper_y_m": 25.475
+    },
+    {
+      "t_s": 102.0,
+      "line_y_m": 25.5,
+      "line_upper_y_m": 25.5
+    },
+    {
+      "t_s": 102.1,
+      "line_y_m": 25.525,
+      "line_upper_y_m": 25.525
+    },
+    {
+      "t_s": 102.2,
+      "line_y_m": 25.55,
+      "line_upper_y_m": 25.55
+    },
+    {
+      "t_s": 102.3,
+      "line_y_m": 25.575,
+      "line_upper_y_m": 25.575
+    },
+    {
+      "t_s": 102.4,
+      "line_y_m": 25.6,
+      "line_upper_y_m": 25.6
+    },
+    {
+      "t_s": 102.5,
+      "line_y_m": 25.625,
+      "line_upper_y_m": 25.625
+    },
+    {
+      "t_s": 102.6,
+      "line_y_m": 25.65,
+      "line_upper_y_m": 25.65
+    },
+    {
+      "t_s": 102.7,
+      "line_y_m": 25.675,
+      "line_upper_y_m": 25.675
+    },
+    {
+      "t_s": 102.8,
+      "line_y_m": 25.7,
+      "line_upper_y_m": 25.7
+    },
+    {
+      "t_s": 102.9,
+      "line_y_m": 25.725,
+      "line_upper_y_m": 25.725
+    },
+    {
+      "t_s": 103.0,
+      "line_y_m": 25.75,
+      "line_upper_y_m": 25.75
+    },
+    {
+      "t_s": 103.1,
+      "line_y_m": 25.775,
+      "line_upper_y_m": 25.775
+    },
+    {
+      "t_s": 103.2,
+      "line_y_m": 25.8,
+      "line_upper_y_m": 25.8
+    },
+    {
+      "t_s": 103.3,
+      "line_y_m": 25.825,
+      "line_upper_y_m": 25.825
+    },
+    {
+      "t_s": 103.4,
+      "line_y_m": 25.85,
+      "line_upper_y_m": 25.85
+    },
+    {
+      "t_s": 103.5,
+      "line_y_m": 25.875,
+      "line_upper_y_m": 25.875
+    },
+    {
+      "t_s": 103.6,
+      "line_y_m": 25.9,
+      "line_upper_y_m": 25.9
+    },
+    {
+      "t_s": 103.7,
+      "line_y_m": 25.925,
+      "line_upper_y_m": 25.925
+    },
+    {
+      "t_s": 103.8,
+      "line_y_m": 25.95,
+      "line_upper_y_m": 25.95
+    },
+    {
+      "t_s": 103.9,
+      "line_y_m": 25.975,
+      "line_upper_y_m": 25.975
+    },
+    {
+      "t_s": 104.0,
+      "line_y_m": 26.0,
+      "line_upper_y_m": 26.0
+    },
+    {
+      "t_s": 104.1,
+      "line_y_m": 26.025,
+      "line_upper_y_m": 26.025
+    },
+    {
+      "t_s": 104.2,
+      "line_y_m": 26.05,
+      "line_upper_y_m": 26.05
+    },
+    {
+      "t_s": 104.3,
+      "line_y_m": 26.075,
+      "line_upper_y_m": 26.075
+    },
+    {
+      "t_s": 104.4,
+      "line_y_m": 26.1,
+      "line_upper_y_m": 26.1
+    },
+    {
+      "t_s": 104.5,
+      "line_y_m": 26.125,
+      "line_upper_y_m": 26.125
+    },
+    {
+      "t_s": 104.6,
+      "line_y_m": 26.15,
+      "line_upper_y_m": 26.15
+    },
+    {
+      "t_s": 104.7,
+      "line_y_m": 26.175,
+      "line_upper_y_m": 26.175
+    },
+    {
+      "t_s": 104.8,
+      "line_y_m": 26.2,
+      "line_upper_y_m": 26.2
+    },
+    {
+      "t_s": 104.9,
+      "line_y_m": 26.225,
+      "line_upper_y_m": 26.225
+    },
+    {
+      "t_s": 105.0,
+      "line_y_m": 26.25,
+      "line_upper_y_m": 26.25
+    },
+    {
+      "t_s": 105.1,
+      "line_y_m": 26.275,
+      "line_upper_y_m": 26.275
+    },
+    {
+      "t_s": 105.2,
+      "line_y_m": 26.3,
+      "line_upper_y_m": 26.3
+    },
+    {
+      "t_s": 105.3,
+      "line_y_m": 26.325,
+      "line_upper_y_m": 26.325
+    },
+    {
+      "t_s": 105.4,
+      "line_y_m": 26.35,
+      "line_upper_y_m": 26.35
+    },
+    {
+      "t_s": 105.5,
+      "line_y_m": 26.375,
+      "line_upper_y_m": 26.375
+    },
+    {
+      "t_s": 105.6,
+      "line_y_m": 26.4,
+      "line_upper_y_m": 26.4
+    },
+    {
+      "t_s": 105.7,
+      "line_y_m": 26.425,
+      "line_upper_y_m": 26.425
+    },
+    {
+      "t_s": 105.8,
+      "line_y_m": 26.45,
+      "line_upper_y_m": 26.45
+    },
+    {
+      "t_s": 105.9,
+      "line_y_m": 26.475,
+      "line_upper_y_m": 26.475
+    },
+    {
+      "t_s": 106.0,
+      "line_y_m": 26.5,
+      "line_upper_y_m": 26.5
+    },
+    {
+      "t_s": 106.1,
+      "line_y_m": 26.525,
+      "line_upper_y_m": 26.525
+    },
+    {
+      "t_s": 106.2,
+      "line_y_m": 26.55,
+      "line_upper_y_m": 26.55
+    },
+    {
+      "t_s": 106.3,
+      "line_y_m": 26.575,
+      "line_upper_y_m": 26.575
+    },
+    {
+      "t_s": 106.4,
+      "line_y_m": 26.6,
+      "line_upper_y_m": 26.6
+    },
+    {
+      "t_s": 106.5,
+      "line_y_m": 26.625,
+      "line_upper_y_m": 26.625
+    },
+    {
+      "t_s": 106.6,
+      "line_y_m": 26.65,
+      "line_upper_y_m": 26.65
+    },
+    {
+      "t_s": 106.7,
+      "line_y_m": 26.675,
+      "line_upper_y_m": 26.675
+    },
+    {
+      "t_s": 106.8,
+      "line_y_m": 26.7,
+      "line_upper_y_m": 26.7
+    },
+    {
+      "t_s": 106.9,
+      "line_y_m": 26.725,
+      "line_upper_y_m": 26.725
+    },
+    {
+      "t_s": 107.0,
+      "line_y_m": 26.75,
+      "line_upper_y_m": 26.75
+    },
+    {
+      "t_s": 107.1,
+      "line_y_m": 26.775,
+      "line_upper_y_m": 26.775
+    },
+    {
+      "t_s": 107.2,
+      "line_y_m": 26.8,
+      "line_upper_y_m": 26.8
+    },
+    {
+      "t_s": 107.3,
+      "line_y_m": 26.825,
+      "line_upper_y_m": 26.825
+    },
+    {
+      "t_s": 107.4,
+      "line_y_m": 26.85,
+      "line_upper_y_m": 26.85
+    },
+    {
+      "t_s": 107.5,
+      "line_y_m": 26.875,
+      "line_upper_y_m": 26.875
+    },
+    {
+      "t_s": 107.6,
+      "line_y_m": 26.9,
+      "line_upper_y_m": 26.9
+    },
+    {
+      "t_s": 107.7,
+      "line_y_m": 26.925,
+      "line_upper_y_m": 26.925
+    },
+    {
+      "t_s": 107.8,
+      "line_y_m": 26.95,
+      "line_upper_y_m": 26.95
+    },
+    {
+      "t_s": 107.9,
+      "line_y_m": 26.975,
+      "line_upper_y_m": 26.975
+    },
+    {
+      "t_s": 108.0,
+      "line_y_m": 27.0,
+      "line_upper_y_m": 27.0
+    },
+    {
+      "t_s": 108.1,
+      "line_y_m": 27.025,
+      "line_upper_y_m": 27.025
+    },
+    {
+      "t_s": 108.2,
+      "line_y_m": 27.05,
+      "line_upper_y_m": 27.05
+    },
+    {
+      "t_s": 108.3,
+      "line_y_m": 27.075,
+      "line_upper_y_m": 27.075
+    },
+    {
+      "t_s": 108.4,
+      "line_y_m": 27.1,
+      "line_upper_y_m": 27.1
+    },
+    {
+      "t_s": 108.5,
+      "line_y_m": 27.125,
+      "line_upper_y_m": 27.125
+    },
+    {
+      "t_s": 108.6,
+      "line_y_m": 27.15,
+      "line_upper_y_m": 27.15
+    },
+    {
+      "t_s": 108.7,
+      "line_y_m": 27.175,
+      "line_upper_y_m": 27.175
+    },
+    {
+      "t_s": 108.8,
+      "line_y_m": 27.2,
+      "line_upper_y_m": 27.2
+    }
+  ],
+  "arm": [],
+  "zones": {
+    "grasp_m": [
+      [
+        0.0,
+        0.95
+      ]
+    ],
+    "insert_m": [
+      [
+        0.0,
+        0.95
+      ]
+    ]
+  },
+  "layout": {
+    "mount_xyz_m": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "grasp_length_m": 0.95,
+    "insert_length_m": 0.95,
+    "speed_m_s": 0.25,
+    "grasp_time_s": 3.8,
+    "insert_time_s": 3.8,
+    "task_s": 3.0,
+    "time_margin_s": 0.8,
+    "note": "安装平移把任务点换到新的基座坐标后再做逆解。匀速时，可达长度除以洗衣机速度就是这段能分到的时间。"
+  },
+  "arm_note": "每台在同一工位从抓线做到插入和退出。姿态是该阶段的固定逆解，不是 MuJoCo 连续抓线轨迹。",
+  "note": "12 台间距 2.371 m。光电光束在 Y 0.000 m，每台基准点经过一次。"
+}

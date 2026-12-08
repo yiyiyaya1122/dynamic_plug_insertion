@@ -1,0 +1,53 @@
+name: washer_line_dynamic_window
+robot: flexiv_rizon4
+mount_xyz_m: [0, 0, 0]
+tool_xyz_m: [0, 0, 0.12]
+tool_quaternion_xyzw: [0, 0, 0, 1]
+# Seed taken from the recorded station insertion that reached the follow pose.
+nominal_q: [-0.3057353753387684, -0.7131930040567207, 0.5462956984512748, 1.7272430746594978, 0.15816651571385476, 2.4128066789917395, -2.0259534189940247]
+photo_to_reference_m: -0.20
+socket_type: cn3
+pairing:
+  mode: phase_offset
+  phase_offset_m: 0.0
+quaternion_xyzw: [0.5, 0.5, 0.5, 0.5]
+# Grasp is a configured pose on the washer. Insert poses are the follow, seated, and retreat TCP.
+grasp_xyz_m: [0.55, 0.03, 0.15]
+insert_poses_m:
+  preinsert: [0.595, 0.0, 0.48]
+  insert: [0.642, 0.0, 0.48]
+  retreat: [0.577, 0.0, 0.48]
+sample_y_m: [-0.80, 0.70]
+sample_step_m: 0.05
+continuity_rad: 0.75
+scan_step_s: 0.05
+time_resolution_s: 0.01
+horizon_s: 30
+cable_length_m: null
+phase_file: benchmarks/dynamic_reachability/station_moving_phases.json
+lower_motion:
+  mode: constant_velocity
+  speed_m_s: 0.05
+upper_motion:
+  mode: constant_velocity
+  speed_m_s: 0.05
+insert_unplug:
+  distance_m: 2.5
+  insert_photo_lead_m: 0.18
+  unplug_photo_lead_m: 0.18
+  relative_limit_m: 0.06
+  mount_xyz_m: [0, 0, 0]
+  deck_z_m: -0.639
+  washer_top_m: 0.246
+  socket_center_m: 0.48
+  top_clip_xy_m: [0.615, 0.03]
+  top_clip_clearance_m: 0.018
+  unplug_poses_m:
+    seated: [0.642, 0, 0.48]
+    extracted: [0.577, 0, 0.48]
+  durations_s:
+    unplug_follow: 0.65
+    unplug: 0.55
+    stow: 1.4
+    unplug_retreat: 0.4
+    reset: 1.5

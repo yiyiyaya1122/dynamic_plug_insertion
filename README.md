@@ -91,7 +91,48 @@ conda run --no-capture-output -n dynamic_plug_insertion python -m http.server 87
   --bind 127.0.0.1 --directory robot_web
 ```
 
-打开 `http://127.0.0.1:8781/?analysis=1`。蓝色为已观测体素（最多显示 30,000 个），绿／橙标记对应找到／未找到逆解的任务点。选中任务点后，产线按该点的 Y 坐标静态摆放，机械臂显示对应的逆解姿态；选择「原有回放」恢复播放控制。产线场景是名义工位，使用国标三孔和无摆动面板，不进行动态插入或碰撞验证。切换机型会加载对应的 `robot_web/analysis/<机型>.json`（如有）；导出命令不会覆盖已有文件。
+打开 `http://127.0.0.1:8781/replay.html?analysis=1`。蓝色为已观测体素（最多显示 30,000 个），绿／橙标记对应找到／未找到逆解的任务点。选中任务点后，产线按该点的 Y 坐标静态摆放，机械臂显示对应的逆解姿态；选择「原有回放」恢复播放控制。产线场景是名义工位，使用国标三孔和无摆动面板。切换机型会加载对应的 `robot_web/analysis/<机型>.json`（如有）；导出命令不会覆盖已有文件。
+
+### 双工位插拔循环
+
+运行 `python -m rwa dynamic serve --bind 127.0.0.1 --port 8782`，打开 `http://127.0.0.1:8782/`。
+网页可调整两工位间距、基座平移、上下层速度与相位、归线耗时和循环圈数。
+插拔工位目前放在同一条直线段。两台机器人各自占用和复位，循环按洗衣机与插座固定配对。
+插入光电检测下层洗衣机，拔出光电检测同一配对的上层插座载具。两者各自布置在对应作业区上游，默认提前 0.18 m，可在工位 YAML 中调整。抓线与归线使用洗衣机正面操作面板的线夹上的插头位置。
+两个工位分别选择机型。网页根据排程与采样逆解插值演示抓线、插入、拔出和归线，支持跳转到动作并切换工位特写。阶段时长标明配置估算或仿真来源。播放默认 5 倍速并跳过两工位同时空闲的时段，可关闭“跳过”看完整的产线时序。
+固定姿态 IK、窗口、速度与碰撞分别报告。线缆只筛查接合段两载具的沿线相对位移。
+
+离线复现（将 `normal` 换为 `bottleneck`、`stop_restart` 或 `relative_limit`）：
+
+```bash
+python -m rwa.dynamic.insert_unplug --input scenarios/dynamic_reachability/normal.json --output /tmp/dra-normal.json
+```
+
+旧的插座跟随和 MuJoCo 回放入口为 `/replay.html`。双工位网页调用
+`POST /api/dynamic/insert-unplug`，单工位 API 仍可独立调用。
+
+### 动态作业窗口
+
+在同一预览页展开「动态作业窗口」。光电触发后的时间窗由 `python -m rwa dynamic` 计算，网页只读取结果，并插值结果里的轨迹点。抓取区和插入区画在现有环线轨道上。
+
+```bash
+rwa dynamic analyze --scene rwa/examples/schematic_window.yaml \
+  --event rwa/examples/schematic_event.json --output robot_web/dynamic/schematic.json
+rwa dynamic analyze --scene workcells/washer_line/dynamic_window.yaml \
+  --event rwa/examples/photo_event.json --output robot_web/dynamic/flexiv_rizon4.json
+rwa dynamic serve --bind 127.0.0.1 --port 8781
+```
+
+单工位历史页面：`http://127.0.0.1:8781/replay.html`。算法在这里看阶段和窗口；硬件改基座平移、相位和洗衣机速度，看沿轨道的可达长度以及这段长度能分到的时间。原来的插座跟随收在页面下方。没有分析服务时，页面仍显示已写出的 JSON，来源标为「模拟」或「回放」。`serve` 同时提供页面、`POST /api/dynamic/analyze` 和 `POST /api/dynamic/cycle`。示意图案例是 950 mm、250 mm/s：整段穿越 3.8 s，任务 3.0 s，启动余量 0.8 s；进入 300 mm 后剩余穿越 2.6 s。
+
+「播放十二台插完」让环线上的 12 台依次经过同一只光电。每台从抓线做到插入、松爪和退出，机械臂复位后才能接下一台。光电是下层轨道上的固定光束，基准点每经过一次触发一次。过程较长时播放自动用 30 倍速。机械臂姿态是各阶段的固定逆解，不是一条 MuJoCo 连续抓线轨迹。
+
+```bash
+rwa dynamic cycle --scene workcells/washer_line/dynamic_window.yaml \
+  --event rwa/examples/photo_event.json --output robot_web/dynamic/cycle_flexiv.json
+```
+
+工位场景沿抓取、预插、插入和退到位姿做固定姿态逆解。Rizon 4 没有速度限值，速度检查保持未验证；碰撞和线长在未配置时也保持未验证。同步对准和插入时长来自 `benchmarks/dynamic_reachability/station_moving_phases.json`，对应已有工位插入记录。该记录在 success 结束，松爪和退离使用 MuJoCo 任务策略中的固定时长，不是这条记录里的采样。抓取、带线转运和关节复位是配置估算。关节复位只计入机械臂占用，不计入作业窗口。急停按现有任务策略中止推进并撤离，不另计作业时间。切换页面上的机型或线速后，旧结果标为已过期；分析服务在线时按新线速重算。
 
 工具库的十三项能力、两个任务和抓取复用清单见 `docs/TOOLKIT.md`。
 

@@ -1,0 +1,41 @@
+{
+  "source_run": "results/dynamic_insertion/20261203-160717-751301-accept/station/moving",
+  "web_export": "robot_web/runs/20261203-160717-751301-accept__station__moving.json",
+  "scenario": "scenarios/dynamic_insertion/moving_insert.yaml",
+  "outcome": "success",
+  "reason": "depth_radial_and_hold",
+  "transitions": [
+    {"time_s": 0.0, "to": "sync"},
+    {"time_s": 0.099, "to": "approach"},
+    {"time_s": 0.685, "to": "insert"},
+    {"time_s": 3.135, "to": "hold"},
+    {"time_s": 3.434, "to": "success"}
+  ],
+  "phases": {
+    "sync_align": {
+      "states": ["sync", "approach"],
+      "source": "mujoco_run",
+      "citation": "robot_web/runs/20261203-160717-751301-accept__station__moving.json"
+    },
+    "insert": {
+      "states": ["insert", "hold"],
+      "source": "mujoco_run",
+      "citation": "robot_web/runs/20261203-160717-751301-accept__station__moving.json"
+    },
+    "release": {
+      "duration_s": 0.25,
+      "source": "mujoco_policy",
+      "citation": "tasks/dynamic_insertion/criteria.py gripper_open_s default. The recorded success ends before release."
+    },
+    "retreat": {
+      "duration_s": 0.4,
+      "source": "mujoco_policy",
+      "citation": "scenarios/dynamic_insertion/moving_insert.yaml retreat_time_s. The recorded success ends before retreat."
+    }
+  },
+  "estimates": {
+    "grasp": {"duration_s": 0.8, "source": "config_estimate"},
+    "transfer": {"duration_s": 1.2, "source": "config_estimate"},
+    "reset": {"duration_s": 1.5, "source": "config_estimate", "counts_as": "arm_occupancy"}
+  }
+}

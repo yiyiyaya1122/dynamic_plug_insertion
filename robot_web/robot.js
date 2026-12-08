@@ -101,11 +101,13 @@ function transportAt(time){
  return {...segment,metres};
 }
 function simulationTime(){return overview?lineTime:idx*.04;}
+window.dynamicClock=()=>isMujoco()?playbackTime:simulationTime();
 function changeTransport(rate,running){
  const time=simulationTime(),current=transportAt(time);
  transportHistory=transportHistory.filter(s=>s.time<time);
  transportHistory.push({time,metres:current.metres,rate,running});
  draw();
+ if(window.dynamicMarkStale && !window.dynamicSuppressStale) window.dynamicMarkStale(running?'产线速度已改变':'输送已停止');
 }
 el('lineSpeed').onchange=e=>{
  const input=e.target,time=simulationTime(),current=transportAt(time);
@@ -115,7 +117,9 @@ el('lineSpeed').onchange=e=>{
 el('transport').onclick=()=>{
  const state=transportAt(simulationTime());changeTransport(state.rate,!state.running);
 };
-let overview=false,lineTime=0;
+const reachabilityScene = !!document.getElementById("settings");
+let overview=reachabilityScene,lineTime=0;
+if (reachabilityScene) pitch=.93;
 // A stadium-shaped closed path, parametrized by arc length. The local y axis
 // is tangent and the machine rear panel faces the outside of the loop.
 function pathAt(s){
@@ -137,12 +141,27 @@ function localPart(frame,x,y,z,w,d,h,color){
 function localPoint([cx,cy,a],x,y,z){
  return [cx+Math.cos(a)*x-Math.sin(a)*y,cy+Math.sin(a)*x+Math.cos(a)*y,z];
 }
+function smoothCord(points, radius, color) {
+ let last=points[0];
+ for(let i=0;i<points.length-1;i++){
+   const [a,b,c,d]=[points[Math.max(0,i-1)],points[i],points[i+1],
+                    points[Math.min(points.length-1,i+2)]];
+   for(let j=1;j<=4;j++){
+     const t=j/4;
+     const p=b.map((value,k)=>.5*(2*value+(-a[k]+c[k])*t+
+       (2*a[k]-5*value+4*c[k]-d[k])*t*t+(-a[k]+3*value-3*c[k]+d[k])*t*t*t));
+     tube(last,p,radius,color);
+     last=p;
+   }
+ }
+}
 function drawWasher(frame,top,atStation,variant){
- const z=top-.85;
+ const z = reachabilityScene ? (window.dynamicDeckZ?.() ?? top-.885) + .035 : top-.85;
+ const heightScale = reachabilityScene ? (top-z)/.85 : 1;
  const enamel=variant%3===0?[.80,.83,.83]:variant%3===1?[.70,.76,.80]:[.83,.80,.76];
  const steel=[.44,.50,.53],dark=[.14,.18,.20],rubber=[.10,.12,.13];
- const part=(x,y,h,w,d,l,color)=>localPart(frame,x,y,z+h,w,d,l,color);
- const point=(x,y,h)=>localPoint(frame,x,y,z+h);
+ const part=(x,y,h,w,d,l,color)=>localPart(frame,x,y,z+h*heightScale,w,d,l*heightScale,color);
+ const point=(x,y,h)=>localPoint(frame,x,y,z+h*heightScale);
  part(0,0,-.015,.64,.65,.03,steel);
  part(0,0,.425,.59,.60,.83,enamel);
  part(0,0,.843,.60,.606,.014,[.90,.92,.91]);
@@ -163,14 +182,22 @@ function drawWasher(frame,top,atStation,variant){
  disk(.324,0,.405,.013,.202,[.65,.71,.72]);
  disk(.338,0,.405,.006,.173,[.12,.21,.25]);
  disk(.313,-.018,.755,.018,.029,steel);
- // The slack is clipped to the rear panel. Only the free end leaves the panel
- // during the station replay, which starts with the plug already grasped.
- const cord=[[-.324,.16,.70],[-.324,.19,.54],[-.324,.18,.35],
-             [-.324,.12,.295],[-.324,.05,.33],[-.324,.025,.48],[-.324,.03,.64]];
- for(let k=1;k<cord.length;k++)tube(point(...cord[k-1]),point(...cord[k]),.006,rubber);
+ const cord=reachabilityScene
+   ? [[.311,-.253,.62],[.324,-.24,.74],[.322,-.20,.85],[.285,-.13,.862],[.26,-.03,.862]]
+   : [[-.324,.16,.70],[-.324,.19,.54],[-.324,.18,.35],
+      [-.324,.12,.295],[-.324,.05,.33],[-.324,.025,.48],[-.324,.03,.64]];
+ if (reachabilityScene) smoothCord(cord.map(p=>point(...p)),.0055,rubber);
+ else for(let k=1;k<cord.length;k++)tube(point(...cord[k-1]),point(...cord[k]),.006,rubber);
  bind(cube);
- for(const side of [.19,.03])part(-.328,side,.53,.013,.030,.013,[.79,.79,.72]);
- if(!atStation)part(-.329,.03,.655,.023,.03,.048,[.83,.74,.38]);
+ if (reachabilityScene) {
+   const trayZ = top + .006;
+   localPart(frame,.26,-.03,trayZ,.070,.106,.014,[.19,.28,.33]);
+   for (const side of [-.045,.045])
+     localPart(frame,.26,-.03+side,trayZ+.013,.071,.012,.026,[.48,.65,.71]);
+ } else {
+   for(const side of [.19,.03])part(-.328,side,.53,.013,.030,.013,[.79,.79,.72]);
+   if(!atStation)part(-.329,.03,.655,.023,.03,.048,[.83,.74,.38]);
+ }
  return point(...cord.at(-1));
 }
  function mountedBox(m,offset,size,tilt,color){
@@ -179,8 +206,11 @@ function drawWasher(frame,top,atStation,variant){
    for(let i=0;i<3;i++){const [x,y,z]=base[i];base[i][0]=x*size[0];base[i][1]=(y*c+z*s)*size[1];base[i][2]=(-y*s+z*c)*size[2];}
    box(base,color);
  }
+function socketHeight() {
+ return reachabilityScene ? window.dynamicSocketHeight?.() ?? setup.height : setup.height;
+}
 function panelMount(frame,angle){
- const [x,y,z]=localPoint(frame,setup.face_x-LINE.left,0,setup.height+setup.length);
+ const [x,y,z]=localPoint(frame,setup.face_x-LINE.left,0,socketHeight()+setup.length);
  const ca=Math.cos(frame[2]),sa=Math.sin(frame[2]),c=Math.cos(angle),s=Math.sin(angle);
  // Yaw around the loop, then swing about the carriage's local hinge.
  if(currentAxis==='x')return [[ca*c,-sa,-ca*s,x],[sa*c,ca,-sa*s,y],[s,0,c,z],[0,0,0,1]];
@@ -198,38 +228,50 @@ for(const [id,type] of Object.entries(connectors)){
  el('socketType').add(new Option(type.socket,id));
 }
 el('plugType').value=el('socketType').value=currentSocket;
-function drawPanel(frame,angle,visible,selected,socket=currentSocket,hingeOverride=null){
+function drawPanel(frame,angle,visible,selected,socket=currentSocket,hingeOverride=null,plugSeated=false){
  const L=setup.length,hinge=hingeOverride||panelMount(frame,angle);
  const dark=[.055,.068,.071],ivory=[.91,.89,.83],metal=[.42,.51,.55];
  const piece=(offset,size,color,tilt=0)=>mountedBox(hinge,offset,size,tilt,color);
  const at=(x,y,z)=>toolPoint(hinge,[x,y,z]);
- const rail=setup.face_x+.095-LINE.left,railZ=setup.height+.22;
+ const rail=setup.face_x+.095-LINE.left,railZ=socketHeight()+.22;
  localPart(frame,rail,0,railZ-.035,.095,.16,.048,metal);
  localPart(frame,rail-.044,0,railZ-.065,.126,.046,.026,metal);
  // Single swing axis carries a rigid crossbar and two mounting straps.
  piece([.012,0,0],[.029,.23,.023],[.83,.64,.34]);
  for(const side of [-.096,.096])piece([.018,side,-.064],[.014,.016,.119],metal);
+ if (reachabilityScene) {
+   piece([.030,0,-L],[.045,.326,.124],[.23,.32,.37]);
+   piece([.003,0,-L],[.010,.311,.109],[.53,.62,.65]);
+ } else {
  piece([.025,0,-L],[.037,.283,.097],visible?[.69,.75,.73]:[.48,.53,.53]);
+ }
+
  for(const [id,type] of Object.entries(connectors)){
-    if(selected && id===socket)
+    if (reachabilityScene)
+     piece([.001,type.offset,-L],[.008,.089,.093],selected && id===socket ? [.22,.92,.78] : [.21,.27,.30]);
+    else if(selected && id===socket)
      piece([.005,type.offset,-L],[.009,.087,.085],[.06,.90,.70]);
-   piece([.005,type.offset,-L],[.010,.081,.078],ivory);
+   piece([reachabilityScene ? -.005 : .005,type.offset,-L],[.010,.081,.078],ivory);
+   if(plugSeated && id===socket) piece([.03,type.offset,-L*.72],[.028,.034,.04],[.92,.76,.24]);
  }
  for(const [u,v,twist] of connectors.cn3.pins)
-   piece([-.001,u,v-L],[.0024,.0035,.009],dark,twist);
- for(const [u] of connectors.flat2.pins)piece([-.001,connectors.flat2.offset+u,-L],[.0024,.003,.012],dark);
+   piece([reachabilityScene ? -.011 : -.001,u,v-L],[.0024,.0035,.009],dark,twist);
+ for(const [u] of connectors.flat2.pins)piece([reachabilityScene ? -.011 : -.001,connectors.flat2.offset+u,-L],[.0024,.003,.012],dark);
  bind(cylinder);
- tube(at(0,.090,-L),at(-.0015,.090,-L),.030,[.34,.38,.38]);
- tube(at(-.0017,.090,-L),at(-.0025,.090,-L),.026,ivory);
- for(const [u] of connectors.eu2.pins)tube(at(-.0026,.090+u,-L),at(-.0038,.090+u,-L),.0035,dark);
+ const inset=reachabilityScene ? -.012 : 0;
+ tube(at(inset,.090,-L),at(inset-.0015,.090,-L),.030,[.34,.38,.38]);
+ tube(at(inset-.0017,.090,-L),at(inset-.0025,.090,-L),.026,ivory);
+ for(const [u] of connectors.eu2.pins)tube(at(inset-.0026,.090+u,-L),at(inset-.0038,.090+u,-L),.0035,dark);
  bind(cube);
  for(const v of [-.024,.024])piece([-.003,.090,v-L],[.003,.008,.003],metal);
 }
 function drawLoop(row,tool,taskPoint){
- const top=row.washer_top_z,deck=top-.885;
- const phase=taskPoint?taskPoint[1]:transportAt(simulationTime()).metres-.10;
+ const top=row.washer_top_z,deck=reachabilityScene ? window.dynamicDeckZ?.() ?? top-.885 : top-.885;
+ const washerShift=reachabilityScene ? window.dynamicWasherShift?.() || 0 : 0;
+ const dyn=!taskPoint && window.dynamicLinePhase && window.dynamicLinePhase();
+ const phase=taskPoint?taskPoint[1]:dyn?dyn.lowerY:transportAt(simulationTime()).metres-.10;
  const sections=200,step=perimeter/sections;
- const rail=setup.face_x+.095-LINE.left,railZ=setup.height+.22;
+ const rail=setup.face_x+.095-LINE.left,railZ=socketHeight()+.22;
  for(let i=0;i<sections;i++){
    const f=pathAt((i+.5)*step);
    // Rail lengths scale with bend radius on the offset overhead loop.
@@ -240,31 +282,39 @@ function drawLoop(row,tool,taskPoint){
      localPart(f,.60,0,(railZ+deck)/2,.043,.05,railZ-deck,[.42,.48,.50]);
      localPart(f,(rail+.60)/2,0,railZ,.60-rail,.05,.04,[.42,.48,.50]);
    }
-   localPart(f,0,0,deck-.026,.67,step*1.03,.05,[.16,.22,.25]);
+   localPart(f,washerShift,0,deck-.026,.67,step*1.03,.05,[.16,.22,.25]);
    for(const side of [-.35,.35])
-     localPart(f,side,0,deck-.014,.025,step*1.35,.054,[.43,.49,.50]);
-   if(i%8===0)localPart(f,0,0,deck-.135,.40,.044,.23,[.32,.38,.42]);
+     localPart(f,washerShift+side,0,deck-.014,.025,step*1.35,.054,[.43,.49,.50]);
+   if(i%8===0)localPart(f,washerShift,0,deck-.135,.40,.044,.23,[.32,.38,.42]);
  }
  for(let i=0;i<LINE.count;i++){
    const f=pathAt(LINE.half+phase+i*perimeter/LINE.count);
-   const panelTravel=phase;
+   const panelTravel=dyn?dyn.upperY:phase;
    const panel=pathAt(LINE.half+panelTravel+i*perimeter/LINE.count);
    const t=overview?lineTime:row.t;
     const mujocoHole=row.backend==='mujoco' && i===0 && row.hole;
     const angle=mujocoHole?0:taskPoint?0:Math.asin(amplitude*.001/setup.length)*Math.sin(2*Math.PI*setup.frequency*t+i*.53);
     const hingeOverride=mujocoHole?MujocoPlayback.panelHingeFromHole(row.hole,row.insertion_axis||[1,0,0],setup.length):null;
-    drawPanel(panel,angle,taskPoint || overview || i!==0 || row.visible,i===0,taskPoint?'cn3':currentSocket,hingeOverride);
-    const held=!taskPoint && !overview && i===0;
-   const exit=drawWasher(f,top,held,i);
-   if(held){bind(cylinder);hangingCord(exit,toolPoint(tool,[0,-.013,.079]));bind(cube);}
+    const seq=(LINE.count-i)%LINE.count;
+    const where=window.dynamicPlugWhere&&window.dynamicUsingCycle&&window.dynamicUsingCycle()
+      ?window.dynamicPlugWhere(seq)
+      :(!taskPoint && !overview && i===0?'gripper':'washer');
+    const highlighted = reachabilityScene ? window.dynamicWasherSelected?.(seq) : i === 0;
+    drawPanel(panel,angle,taskPoint || overview || i!==0 || row.visible,highlighted,taskPoint?'cn3':currentSocket,hingeOverride,!reachabilityScene && where==='socket');
+    if (reachabilityScene && highlighted)
+      localPart(f,-.33,0,top+.15,.05,.08,.28,[.25,.84,1]);
+   const washerFrame = [...localPoint(f,washerShift,0,0).slice(0,2),f[2]+(reachabilityScene ? Math.PI : 0)];
+   const exit=drawWasher(washerFrame,top,reachabilityScene || where!=='washer',i);
+   if (reachabilityScene) window.dynamicDrawPlug?.(seq, f, panel, exit);
+   if(where==='gripper' && tool){bind(cylinder);hangingCord(exit,toolPoint(tool,[0,-.013,.079]));bind(cube);}
  }
 }
 
 function productionLine(socketX,row,taskPoint){
- const cx=socketX+.33, deck=row.washer_top_z-.885;
+ const cx=socketX+.33, deck=reachabilityScene ? window.dynamicDeckZ?.() ?? row.washer_top_z-.885 : row.washer_top_z-.885;
  const steel=[.38,.46,.49],back=[.28,.34,.37];
   drawLoop(row,row.links?.[7],taskPoint);
- const railX=socketX+.095,railZ=setup.height+.22;
+ const railX=socketX+.095,railZ=socketHeight()+.22;
  // Floor bays, anti-slip edging, signal tower and overhead task lights.
  box(matrix(3.15,0,deck-.26,8.35,13.55,.023),[.095,.15,.19]);
  for(const xEdge of [cx-.38,cx+.38]) box(matrix(xEdge,0,deck-.247,.009,1.8,.002),[.86,.68,.22]);
@@ -281,7 +331,7 @@ const analysisBar=document.createElement('div');
 analysisBar.className='toolbar';
 analysisBar.hidden=true;
 analysisBar.innerHTML=`<label><input type="checkbox" checked style="min-width:0"> 工作空间体素</label>
-<label>任务姿态 <select aria-label="任务姿态"><option value="">原有回放</option></select></label>
+<label>任务姿态 <select id="taskPose" aria-label="任务姿态"><option value="">原有回放</option></select></label>
 <output aria-live="polite"></output><small>蓝：已采样体素 · 绿：找到逆解 · 橙：本次未找到逆解。仅逐点筛查，不代表可连续插入。</small>`;
 canvas.before(analysisBar);
 const cloudToggle=analysisBar.querySelector('input'), poseSelect=analysisBar.querySelector('select');
@@ -291,7 +341,7 @@ cloudToggle.onchange=()=>draw();
 poseSelect.onchange=()=>{
  const active=poseSelect.value!=='';
  if(active){start=null;el('play').textContent='播放';}
- for(const id of replayControls)el(id).disabled=active;
+ for(const id of replayControls){const node=el(id); if(node) node.disabled=active;}
  el('stationStats').hidden=active || overview;
  draw();
 };
@@ -314,21 +364,39 @@ function drawAnalysis(selected){
        : '本次未找到逆解 · 不显示机械臂姿态'}`
    : `${analysis.poses_found}/${analysis.pose_count} 个任务点找到逆解 · 显示 ${analysis.points_m.length.toLocaleString()} / ${analysis.occupied_voxels.toLocaleString()} 个体素`;
 }
+function dynamicFrame(poseLocked){
+ if(!window.dynamicOnFrame || !records || !setup) return;
+ const row=records[el('mode').value][idx];
+ const top=reachabilityScene ? window.dynamicWasherTop?.() ?? row.washer_top_z : row.washer_top_z;
+ window.dynamicOnFrame({
+  poseLocked, pathAt, localPart, bind, cube, gl, line:LINE,
+  deckZ: reachabilityScene ? window.dynamicDeckZ?.() ?? top-.885 : top-.885, railZ: socketHeight()+.22,
+ });
+}
 function draw(){
  if(!records)return;
  const rows=records[el('mode').value],selected=poseSelect.value===''?null:analysis.poses[Number(poseSelect.value)];
- const r=selected?{...rows[idx],links:selected.links}:rows[idx],w=canvas.clientWidth,h=canvas.clientHeight;
+ const armPose=!selected && window.dynamicArmPose && window.dynamicArmPose();
+ let r=selected?{...rows[idx],links:selected.links}:armPose&&armPose.links?{...rows[idx],links:armPose.links}:rows[idx],w=canvas.clientWidth,h=canvas.clientHeight;
+ if (reachabilityScene && window.dynamicWasherTop?.() != null)
+    r={...r,washer_top_z:window.dynamicWasherTop()};
+ const mount=window.dynamicMount && window.dynamicMount();
+ if(mount && r.links) r={...r,links:r.links.map(m=>m.map((row,i)=>i<3?[row[0],row[1],row[2],row[3]+mount[i]]:row.slice()))};
  const wide=overview && !selected;
  const d=Math.min(devicePixelRatio,2);
  if(canvas.width!==Math.round(w*d)||canvas.height!==Math.round(h*d)){canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);}
  gl.viewport(0,0,canvas.width,canvas.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
- gl.uniform4f(loc('camera'),yaw,pitch,zoom*(wide?.115:.73),h/w);
- gl.uniform3fv(loc('focus'),wide?[3.1,0,-.14]:[.53,0,.10]);
+ const focus=reachabilityScene && window.dynamicViewCenter?.();
+ gl.uniform4f(loc('camera'),yaw,focus?.length ? .36 : pitch,zoom*(focus?.length ? .50 : wide ? .115 : .73),h/w);
+ gl.uniform3fv(loc('focus'),focus || (wide?[3.1,0,-.14]:[.53,0,.10]));
  bind(robot);for(const [link,first,count,cover] of parts)
-    if(r.links)paint(r.links[link],Array.isArray(cover)?cover:(cover?[.94,.96,.98]:[.46,.50,.55]),first,count);
- bind(cube);box(matrix(0,0,-.024,.46,.48,.048),[.21,.29,.33]);
- const floorZ=r.washer_top_z-.885-.25;
- box(matrix(0,0,(floorZ-.048)/2,.32,.35,-.048-floorZ),[.32,.40,.43]);
+    if(r.links && !reachabilityScene)paint(r.links[link],Array.isArray(cover)?cover:(cover?[.94,.96,.98]:[.46,.50,.55]),first,count);
+ bind(cube);
+ if (!reachabilityScene) {
+   box(matrix(0,0,-.024,.46,.48,.048),[.21,.29,.33]);
+   const floorZ=r.washer_top_z-.885-.25;
+   box(matrix(0,0,(floorZ-.048)/2,.32,.35,-.048-floorZ),[.32,.40,.43]);
+ }
  const axis=currentAxis,L=setup.length;
  const limit=Math.asin(amplitude*.001/L);
  const mujocoFrame=r.backend==='mujoco';
@@ -345,14 +413,18 @@ function draw(){
   productionLine(setup.face_x,r,selected?.point_m);
   const tool=r.links?.[7];
  // RGI-inspired fixed grasp geometry fitted to this replay's 120 mm tool length.
-  if(tool){
+  if(tool && !reachabilityScene){
   bind(cylinder);
  tube(toolPoint(tool,[0,0,0]),toolPoint(tool,[0,0,.035]),.030,[.29,.31,.34]);
  bind(cube);
  toolBox(tool,[0,0,.048],[.048,.042,.032],0,[.35,.38,.40]);
  for(const side of [-1,1])toolBox(tool,[side*.016,0,.076],[.008,.021,.037],0,[.66,.47,.29]);
   const plug=selected?'cn3':el('plugType').value;
-  if(!wide){
+  const usingCycle=window.dynamicUsingCycle&&window.dynamicUsingCycle();
+  const holdPlug=usingCycle
+    ?window.dynamicPlugWhere(window.dynamicActiveWasher?window.dynamicActiveWasher():0)==='gripper'
+    :true;
+  if(!wide && holdPlug){
    toolBox(tool,[0,0,.087],[.030,.034,.039],0,[.92,.76,.24]);
    if(plug==='eu2')bind(cylinder);
    for(const [u,v,twist] of connectors[plug].pins){
@@ -368,6 +440,7 @@ function draw(){
     el('offset').textContent='无摆动';
     el('transportState').textContent='任务点静态预览';
     el('time').textContent='非时间轨迹';
+    dynamicFrame(true);
     return;
   }
   const plug=el('plugType').value;
@@ -393,6 +466,7 @@ function draw(){
   el('seek').max=1000000;
   el('seek').value=span?Math.round((playbackTime-rows[0].t)/span*1000000):0;
  }else el('seek').value=overview?Math.round((transport.metres%perimeter)/perimeter*10000):idx;
+ dynamicFrame(false);
 }
 let playbackTime=0;
 function isMujoco(){return el('mode').value==='mujoco' && records && records.mujoco;}
@@ -465,11 +539,11 @@ canvas.onpointerdown=e=>{drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.p
 canvas.onpointermove=e=>{if(!drag)return;yaw+=(e.clientX-drag[0])*.009;pitch=Math.max(.02,Math.min(1.48,pitch+(e.clientY-drag[1])*.008));drag=[e.clientX,e.clientY];draw();};
 canvas.onlostpointercapture=()=>drag=null;
 canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.55,Math.min(3,zoom*Math.exp(-e.deltaY*.001)));draw();},{passive:false});
-let setup,baseline,currentAxis='x',amplitude=8,requestId=0;
+let setup,baseline,currentAxis='x',amplitude=0,requestId=0;
 const lateralProfiles=new Map();
 async function setSway(){
  if(!baseline)return;
- const id=++requestId, axis=el('axis').value, value=Number(el('amplitude').value);
+ const id=++requestId, axis='x', value=0;
  let next=baseline;
  try{
    const socket=el('socketType').value;
@@ -487,24 +561,25 @@ async function setSway(){
    }
    if(id!==requestId)return;
    currentSocket=socket;currentAxis=axis;amplitude=value;records=next;el('loading').textContent='';draw();
- }catch(e){if(id===requestId){el('loading').textContent=e.message;el('axis').value=currentAxis;el('amplitude').value=amplitude;el('socketType').value=currentSocket;}}
+ }catch(e){if(id===requestId){el('loading').textContent=e.message;el('socketType').value=currentSocket;}}
 }
-el('plugType').onchange=draw;el('socketType').onchange=setSway;el('axis').onchange=setSway;el('amplitude').onchange=setSway;
+el('plugType').onchange=draw;el('socketType').onchange=setSway;
 (async()=>{
  if(!gl)throw Error('浏览器未启用 WebGL');
- shader(gl.VERTEX_SHADER,`attribute vec3 pos,normal;uniform mat4 model;uniform vec4 camera;uniform vec3 focus;varying float light;
+ shader(gl.VERTEX_SHADER,`attribute vec3 pos,normal;uniform mat4 model;uniform vec4 camera;uniform vec3 focus;uniform float pointSize;varying float light;
  void main(){vec3 v=(model*vec4(pos,1.)).xyz-focus;
  float a=camera.x,b=camera.y;float depth=v.x*cos(a)+v.y*sin(a);float side=v.y*cos(a)-v.x*sin(a);
  float up=v.z*cos(b)-depth*sin(b);float near=depth*cos(b)+v.z*sin(b);
   gl_Position=vec4(side*camera.z*1.40*camera.w,up*camera.z*1.40,-near*.065,1.);
-  gl_PointSize=2.;
+  gl_PointSize=pointSize;
  light=.55+.45*max(0.,dot(normalize(mat3(model)*normal),normalize(vec3(.4,-.6,1.))));}`);
- shader(gl.FRAGMENT_SHADER,'precision mediump float;uniform vec3 color;varying float light;void main(){gl_FragColor=vec4(color*light,1.);}');
+ shader(gl.FRAGMENT_SHADER,'precision mediump float;uniform vec3 color;uniform float opacity;varying float light;void main(){gl_FragColor=vec4(color*light,opacity);}');
  gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
- gl.useProgram(program);gl.enable(gl.DEPTH_TEST);gl.clearColor(.060,.105,.15,1);
+ gl.useProgram(program);gl.uniform1f(loc("opacity"),1);gl.uniform1f(loc("pointSize"),2);gl.enable(gl.DEPTH_TEST);gl.clearColor(.060,.105,.15,1);
  const [data,mesh]=await Promise.all([fetch(replayDir+'replay.json',{cache:'no-store'}).then(r=>r.json()),fetch(replayDir+'mesh.bin').then(r=>r.arrayBuffer())]);
  robot=bindGeometry(new Float32Array(mesh));cube=bindGeometry(unitCube());cylinder=bindGeometry(unitCylinder());parts=data.parts;setup=data;records=baseline=data.frames;
   el('seek').max=records.p.length-1;el('play').disabled=false;await setSway();
+ if (reachabilityScene) return;
  try{
   const catalog=await (await fetch('runs/catalog.json',{cache:'no-store'})).json();
   for(const run of catalog.runs||[]){

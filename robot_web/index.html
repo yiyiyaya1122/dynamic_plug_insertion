@@ -1,5 +1,79 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>插座横向跟随 · 3D 仿真</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#0b1521;color:#e3edf6;font:16px "Inter","Noto Sans CJK SC",sans-serif}main{max-width:1120px;margin:4vh auto;padding:24px}header,.toolbar,.stats{display:flex;align-items:center;gap:14px;flex-wrap:wrap}header{justify-content:space-between}h1{font-size:clamp(22px,4vw,36px);margin:0}p,small{color:#a7bacd}canvas{display:block;width:100%;height:clamp(300px,52vh,580px);background:#101f30;border:1px solid #33495d;border-radius:12px;touch-action:none;cursor:grab}button,select{font:inherit;background:#203449;color:white;border:1px solid #52687a;border-radius:7px;padding:8px 14px}button{cursor:pointer}input{flex:1;min-width:100px;accent-color:#58d4c7}.toolbar,.stats{padding:16px 0}.stats{border-top:1px solid #304658;justify-content:space-between}.v{color:#e4ba70}.t{color:#61daca}output{font-variant-numeric:tabular-nums}label{color:#a7bacd}
-body{background:radial-gradient(ellipse at 70% 0%,#1d3344,#09131d 68%)}main{background:#0e1c29;border:1px solid #33495b;border-radius:20px;box-shadow:0 16px 70px #03080c88}h1{letter-spacing:.045em}canvas{margin-top:10px}#state{color:#70e1c4}#offset{color:#f4c27f}
-[hidden]{display:none!important}</style><main><header><h1>插座跟随</h1><a style="color:#80dcd5" href="models/">独立模型预览</a><label>机械臂 <select id="arm"><option value="flexiv_rizon4" data-replay="">Flexiv Rizon4</option><option value="dobot_pulsa7" data-replay="replays/dobot_pulsa7/">DOBOT PULSA 7</option><option value="aubo_is7(FT)" data-replay="replays/aubo_is7(FT)/">AUBO-iS7(FT)</option></select></label><label>控制器 <select id="mode"><option value="p_ff">比例 + 前馈 · kinematic</option><option value="p">纯比例 · kinematic</option></select></label><label>MuJoCo 运行 <select id="taskRun"><option value="">历史运动学回放</option></select></label></header><p>12 台洗衣机和 12 块测试面板沿上下环线同步循环。面板从左至右配置双扁孔、国标三孔和欧式双圆孔。工位回放从夹持插头开始。机械臂从侧面沿 X 接近。黄色为夹持的插头，青色边框标出当前目标孔组。拖动旋转，滚轮缩放。</p><div class="toolbar"><label>夹持插头 <select id="plugType"></select></label><label>跟踪插座 <select id="socketType"></select></label><output id="pairing"></output></div><div class="toolbar"><label>摆动平面 <select id="axis"><option value="x">前后 · X–Z</option><option value="y">左右 · Y–Z</option></select></label><label>孔心单边摆幅 <select id="amplitude"><option>0</option><option>5</option><option selected>8</option><option>15</option><option>25</option></select> mm</label><output id="offset"></output><output id="loading"></output></div><div class="toolbar"><label>产线速度 <input id="lineSpeed" type="number" min="1" max="7" step="0.01" value="1.08" style="width:6em;min-width:0"> m/min</label><button id="transport" type="button">停止输送</button><output id="transportState"></output></div><canvas id="scene"></canvas><div class="toolbar"><select aria-label="场景" id="layout"><option value="station">工位回放</option><option value="line">环线全景</option></select><select id="speed" aria-label="播放倍速"><option value="1">1×</option><option value="4">4×</option><option value="12">12×</option><option value="30">30×</option><option value="120">120×</option></select><button id="play" disabled>播放</button><input id="seek" type="range" min="0" value="0" aria-label="时间"><output id="time"></output></div><div class="stats" id="stationStats"><output id="state">加载模型…</output><output id="error"></output><output id="gap"></output><output id="separation"></output><output id="roll"></output><output id="tilt"></output></div></main><script src="mujoco_playback.js?v=mujoco-clock"></script><script src="robot.js?v=mujoco-clock"></script></html>
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>动态可达性分析 · 插拔环线</title>
+<link rel="stylesheet" href="insert_unplug.css?v=playback">
+<main>
+<h1>动态可达性分析</h1>
+<form id="settings">
+<label>场景 <select id="preset">
+<option value="normal">正常循环</option><option value="bottleneck">下游瓶颈</option>
+<option value="stop_restart">同步停线再启动</option><option value="relative_limit">插接输送超限</option>
+</select></label>
+<label>洗衣机顶面 Z（m） <input id="washerHeight" type="number" min="-.339" max="1.861" step=".001" value=".246" required></label>
+<label>插座中心 Z（m） <input id="socketHeight" type="number" min="-.5" max="2.5" step=".001" value=".48" required></label>
+<label>工位间距（m） <input id="distance" type="number" min=".9" max="2.7" step=".1" value="2.5" required></label>
+<label>下层速度（m/s） <input id="lowerSpeed" type="number" min="0" max="1" step=".001" value=".05" required></label>
+<label>上层速度（m/s） <input id="upperSpeed" type="number" min="0" max="1" step=".001" value=".05" required></label>
+<label>上层初始相位（m） <input id="phase" type="number" min="-1" max="1" step=".01" value="0" required></label>
+<label>相对位移限值（m） <input id="relative" type="number" min="0" max="1" step=".01" value=".06" required></label>
+<label>归线估算（s） <input id="stow" type="number" min=".1" max="180" step=".1" value="1.4" required></label>
+<label>圈数 <input id="laps" type="number" min="1" max="4" value="2" required></label>
+<label>插入基座 XYZ（m） <input id="upMount" value="0, 0, 0" required></label>
+<label>拔出基座 XYZ（m） <input id="downMount" value="0, 0, 0" required></label>
+<button id="calculate">重新分析</button>
+</form>
+<p id="status" role="status">正在加载分析结果…</p>
+<div class="scene-toolbar" aria-label="工位和显示选项">
+<div class="scene-tools"><label>插入机械臂 <select form="settings" id="insertRobot"></select></label>
+<label>拔出机械臂 <select form="settings" id="unplugRobot"></select></label>
+</div>
+<div class="scene-tools">
+<label><input id="showZones" type="checkbox" checked> 作业可达区</label>
+<label><input id="showTaskPoints" type="checkbox"> 任务位姿采样</label>
+<label>工作空间点云 <select id="cloudScope"><option value="">关闭</option>
+<option value="insert">插入工位</option><option value="unplug">拔出工位</option>
+<option value="both">两工位</option></select></label>
+</div>
+<small id="cloudInfo" role="status"></small>
+</div>
+<div class="controls playback-controls">
+<button id="run" type="button" disabled>等待分析结果</button>
+<label>倍速 <select id="rate"><option>1</option><option selected>5</option><option>10</option><option>30</option><option>120</option></select></label>
+<label><input id="skipIdle" type="checkbox" checked> 跳过两工位均空闲的时段</label>
+<input id="cursor" type="range" min="0" max="0" step=".01" value="0" aria-label="全局时间">
+<output id="clock"></output>
+<button id="jumpGrasp" type="button" disabled>定位抓线</button>
+<button id="jumpInsert" type="button" disabled>定位插入</button>
+<button id="jumpUnplug" type="button" disabled>定位拔出</button>
+<button id="overview" type="button">整线视图</button>
+</div>
+<p id="active"></p>
+<canvas id="scene" aria-label="双工位环线三维场景"></canvas>
+<div class="legend" aria-label="三维工位图例">
+<span style="--signal:#39f77a">抓线</span><span style="--signal:#ff8c26">插入</span>
+<span style="--signal:#ce67ff">拔出</span><span style="--signal:#35b9ff">归线</span>
+<span style="--signal:#ff5145">两道光电</span>
+</div>
+<label>洗衣机记录 <select id="washer"></select></label>
+<div id="detail"></div>
+<table><thead><tr><th>圈</th><th>洗衣机</th><th>插座</th><th>插入光电</th><th>拔出光电</th><th>结果</th></tr></thead><tbody id="results"></tbody></table>
+<!-- Shared 3D renderer bindings. -->
+<div hidden>
+<select id="arm"><option value="flexiv_rizon4" data-replay="">Flexiv Rizon 4</option></select>
+<select id="layout"><option value="line">环线</option></select>
+<select id="mode"><option value="p_ff">场景</option></select>
+<select id="speed"><option>12</option></select>
+<button id="play"></button><input id="seek" type="range"><output id="time"></output>
+<select id="plugType"></select><select id="socketType"></select><output id="pairing"></output>
+<select id="taskRun"></select><input id="lineSpeed" type="number"><button id="transport"></button>
+<output id="transportState"></output><output id="offset"></output><output id="loading"></output>
+<div id="stationStats"><output id="state"></output><output id="error"></output><output id="gap"></output>
+<output id="separation"></output><output id="roll"></output><output id="tilt"></output></div>
+</div>
+</main>
+<script src="mujoco_playback.js"></script>
+<script src="robot.js?v=workspace-blend"></script>
+<script src="insert_unplug_motion.js?v=workspace-blend"></script>
+<script src="insert_unplug.js?v=playback"></script>

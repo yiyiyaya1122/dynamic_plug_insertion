@@ -37,3 +37,7 @@ Phase 1 uses existing repository model assets without changing their license or 
 - With 25 mm voxels, 100,000 Halton samples for Rizon 4 occupied 76,256 voxels; 10,000 uniform random samples for PULSA 7 occupied 9,752 voxels. Both runs used seed 7.
 - The washer-line example found IK solutions for all four Rizon 4 poses. Collision and continuous trajectory feasibility were not tested.
 - A saved Rizon 4 workspace was reloaded to render a PNG slice. The loopback Viser server returned HTTP 200; browser rendering was not independently inspected.
+
+## Dynamic insertion credibility roadmap
+
+The four-stage dynamic insertion work is tracked in [Simulation credibility](docs/SIMULATION_CREDIBILITY.md). Continue from the current MuJoCo implementation. Keep the existing controllers and offline workspace tools available throughout the upgrade.

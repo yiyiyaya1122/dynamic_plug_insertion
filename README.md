@@ -252,3 +252,7 @@ MUJOCO_GL=egl python -m tasks.dynamic_insertion --demo fast-moving --scene stati
 ```
 
 在原生 MuJoCo 窗口按 K 开关 RWA 可达点。采样平面位于接近目标的世界 X 位置，固定当前任务 TCP 姿态。在关节限位内找到逆解的点用绿色表示，有限次求解未找到解的点用橙色表示。运行目录的 `rwa_overlay.json` 记录每点的逆解结果和残差。点位筛选的范围限于固定姿态下的 IK，连续运动与碰撞需要分别验证。
+
+### 观测闭环与力觉模式
+
+使用 `--force-sensor-mode compensated_ft_sensor` 运行 MuJoCo 六维传感器闭环。默认 `ideal_contact` 保留既有对照试验。运行记录同时保存在线判定、离线逐脚评分、传感器时间戳和力觉通道。配置、验证数据和后续计划见 [仿真可信度](docs/SIMULATION_CREDIBILITY.md)。

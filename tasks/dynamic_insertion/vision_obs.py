@@ -22,10 +22,11 @@ def merge_vision_observation(observation: dict, estimate: dict, config: dict) ->
             velocity[1] = float(estimate["velocity_m_s"])
         merged["alignment_from_vision"] = True
     else:
-        socket = np.array(observation["tcp_position_m"], dtype=float)
-        socket[0] = float(config["panel_x_m"])
-        socket[2] = float(config["panel_z_m"])
-        velocity = np.zeros(3)
+        if config["vision"]["position_axes"].get("y") == "camera":
+            socket[1] = np.nan
+        if config["vision"]["velocity_axes"].get("y") == "camera":
+            velocity[1] = np.nan
+    merged["target_valid"] = merged["alignment_from_vision"]
     merged["socket_position_m"] = socket
     merged["socket_velocity_m_s"] = velocity
     return merged

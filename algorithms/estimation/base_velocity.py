@@ -21,7 +21,10 @@ class AxisVelocityEstimator:
     def update(self, stamp_s, position_m, valid: bool, reason: str, now_s: float) -> dict:
         stamp_s = float(stamp_s)
         now_s = float(now_s)
-        if valid and np.isfinite(position_m) and (not self.samples or stamp_s > self.samples[-1][0] + 1e-9):
+        accepted = valid and np.isfinite(position_m) and (
+            not self.samples or stamp_s > self.samples[-1][0] + 1e-9
+        )
+        if accepted:
             self.samples.append((stamp_s, float(position_m)))
             self.samples = [item for item in self.samples if stamp_s - item[0] <= self.window_s]
             if len(self.samples) >= self.min_samples:
@@ -34,17 +37,22 @@ class AxisVelocityEstimator:
             reason = "visible"
         elif valid and self.samples and stamp_s <= self.samples[-1][0] + 1e-9:
             reason = "repeated_or_old_stamp"
+        return self.predict(now_s, reason=reason, fresh_measurement=accepted)
+
+    def predict(self, now_s, *, reason="no_observation", fresh_measurement=False) -> dict:
         if self.last_fit is None:
             return self._invalid(now_s, reason or "no_observation")
         fitted_at, slope, intercept, oldest = self.last_fit
         age = now_s - fitted_at
-        if age > self.max_age_s:
+        if age > self.max_age_s + 1e-12:
             return self._invalid(now_s, "observation_expired")
-        predicted = age <= self.max_prediction_s
+        predicted = age <= self.max_prediction_s + 1e-12
         position = intercept + slope * (now_s - fitted_at)
         return {
             "valid": predicted,
-            "reason": "predicted" if predicted and age > 1e-6 and not valid else ("ok" if predicted else "prediction_expired"),
+            "reason": "predicted" if predicted and age > 1e-6 and not fresh_measurement else ("ok" if predicted else "prediction_expired"),
+            "state_time_s": float(now_s if predicted else fitted_at),
+            "last_valid_measurement_time_s": float(self.samples[-1][0]),
             "position_m": float(position if predicted else intercept),
             "velocity_m_s": float(slope if predicted else 0.0),
             "age_s": float(age),
@@ -56,6 +64,8 @@ class AxisVelocityEstimator:
     def _invalid(self, now_s, reason):
         return {
             "valid": False,
+            "state_time_s": None,
+            "last_valid_measurement_time_s": float(self.samples[-1][0]) if self.samples else None,
             "reason": reason,
             "position_m": None,
             "velocity_m_s": 0.0,

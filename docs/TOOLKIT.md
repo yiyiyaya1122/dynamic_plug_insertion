@@ -25,8 +25,8 @@
 | 06 SE3 Viewer / TF Debugger | `interfaces/frames.py` | 单元测试 | 部分实现 | 两任务 | 变换、四元数和力矩换算已测。没有交互坐标树 |
 | 07 Manipulation Recorder & Player | `recording/` | 每次插入运行写入 `results/dynamic_insertion/<run_id>/` | 部分实现 | 插入已记录 | NPZ 与 JSON 可回放判定。不是 HDF5，没有图像时间轴 |
 | 08 Manipulation Benchmark | `benchmarks/tracking/`，`benchmarks/dynamic_insertion/` | `python -m benchmarks.tracking`，`python -m benchmarks.dynamic_insertion` | 部分实现 | 跟踪已回归；插入有单次对比；抓取未接 | 跟踪种子 7 保持原误差。插入对比是单次运行，不是胜率 |
-| 09 Contact State Analyzer | `tasks/dynamic_insertion/criteria.py` | 在线判定并回放保存的序列 | 部分实现 | 插入已用；抓取判据只定义未执行 | 插入成功、孔沿顶住和保持时间共用同一判据 |
-| 10 Fault Injector | 无独立模块。场景噪声只覆盖 TCP、编码器和力 | 无 | 待开发 | 两任务 | 没有可记录的故障计划 |
+| 09 Contact State Analyzer | `tasks/dynamic_insertion/state_machine.py`、`evaluator.py` | 在线估计判定与离线逐脚几何评分 | 部分实现 | 插入已用 | 保存在线/物理判定及混淆类别。保持仿真使用已有的运动学留置 |
+| 10 Fault Injector | `tasks/dynamic_insertion/vision_loop.py`、`simulation/sensors/` | 场景 YAML 中的 `vision.faults`、`timing` 与 `force_sensor` | 部分实现 | 插入 | 覆盖相机延迟、遮挡、无效深度、丢帧、重复帧以及力觉延迟和饱和 |
 | 11 Controller Auto Tuner | 无 | 无 | 待开发 | 两任务 | 没有搜索和复验 |
 | 12 Robot Interface | `interfaces/messages.py`，`simulation/mujoco/plant.py` | 插入仿真消费速度命令 | 部分实现 | 当前只有 MuJoCo | 命令带时间戳和有效期。Flexiv、D405、真实夹爪和 ROS 2 未接入，抓取侧明确返回 `unsupported` |
 | 13 Robot Workspace Analyzer Integration | `rwa/`，`analysis/workspace/` | `python -m rwa`，`python -m analysis.workspace` | 部分实现 | 三款机械臂的位姿筛选 | 同一工位 TCP 和插入姿态下，RWA 与两套回放正运动学一致。相机视野、碰撞和负载未认证 |
@@ -90,3 +90,5 @@ env -u PYTHONPATH -u LD_LIBRARY_PATH PYTHONNOUSERSITE=1 \
 - `results/dynamic_insertion/20261203-150835-904358-compare`
 
 匀速跟随在 1.00–3.00 秒的位置 RMSE 为 0.12 mm，相对速度 RMSE 为 0.16 mm/s。静态插入和移动插入的最终有效深度都是 12.00 mm。孔沿失败的原因是 `blocked_on_socket_face`，最终有效深度为 0。对比中 PID 停留在同步，前馈 PID 完成插入；这是同一条件下各一次运行。
+
+当前三脚三孔仿真、真实观测边界及复现命令见 [仿真可信度](SIMULATION_CREDIBILITY.md)。上方运行目录和数据保留为早期基线。

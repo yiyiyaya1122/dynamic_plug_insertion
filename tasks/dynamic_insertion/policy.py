@@ -43,6 +43,15 @@ class InsertionPolicy:
         self.alignment.reset()
 
     def command(self, observation: dict, state: str) -> CartesianVelocityCommand:
+        if not observation.get("target_valid", True) or not observation.get("wrench_valid", True):
+            self.reset()
+            linear = np.zeros(3)
+            if state == "retreat" and observation.get("conveyor_stopped", False):
+                linear = -float(self.insertion["retreat_speed_m_s"]) * self.insertion_axis
+            return CartesianVelocityCommand(
+                stamp_s=float(observation["stamp_s"]), valid_for_s=self.period, frame="world",
+                linear_m_s=linear, angular_rad_s=np.zeros(3),
+            )
         tcp = np.asarray(observation["tcp_position_m"], dtype=float)
         socket = np.asarray(observation["socket_position_m"], dtype=float)
         force = np.asarray(observation["wrench_world_n"], dtype=float)

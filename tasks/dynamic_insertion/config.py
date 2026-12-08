@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from math import isfinite
 from pathlib import Path
 
 import yaml
@@ -19,6 +20,7 @@ CONTROLLERS = {"pid", "pid_velocity_feedforward"}
 MODES = {"insert", "follow_only"}
 SCENES = {"insertion_bench", "station"}
 OBSERVATION_SOURCES = {"encoder", "vision_shadow", "vision"}
+FORCE_SENSOR_MODES = {"ideal_contact", "raw_ft_sensor", "compensated_ft_sensor"}
 
 
 def load_scenario(path) -> dict:
@@ -36,9 +38,26 @@ def load_scenario(path) -> dict:
         raise ValueError(f"Unsupported controller: {scenario['controller']}")
     if scenario["mode"] not in MODES:
         raise ValueError(f"Unsupported mode: {scenario['mode']}")
-    periods = (float(scenario["control_period_s"]), float(scenario["physics_period_s"]))
-    if abs(periods[0] - periods[1]) > 1e-12:
-        raise ValueError("control_period_s and physics_period_s must be equal in this version")
+    physics_period = float(scenario["physics_period_s"])
+    control_period = float(scenario["control_period_s"])
+    if not (isfinite(physics_period) and isfinite(control_period) and 0 < physics_period <= control_period):
+        raise ValueError("Periods must be finite and control_period_s must be at least physics_period_s")
+    timing = dict(scenario.get("timing", {}))
+    for name in ("robot_state_period_s", "encoder_period_s", "force_sensor_period_s", "state_machine_period_s"):
+        timing[name] = float(timing.get(name, physics_period if name != "state_machine_period_s" else control_period))
+        if not isfinite(timing[name]) or timing[name] < physics_period:
+            raise ValueError(f"{name} must be finite and at least physics_period_s")
+    timing["command_delay_s"] = float(timing.get("command_delay_s", 0.0))
+    if not isfinite(timing["command_delay_s"]) or timing["command_delay_s"] < 0:
+        raise ValueError("command_delay_s must be finite and nonnegative")
+    safety = {}
+    for name in ("max_force_n", "max_torque_nm"):
+        limit = scenario.get("safety", {}).get(name)
+        if limit is not None:
+            limit = float(limit)
+            if not isfinite(limit) or limit <= 0.0:
+                raise ValueError(f"{name} must be finite and positive")
+        safety[name] = limit
     mount_error = scenario.get("socket_mount_error_m", [0.0, 0.0, 0.0])
     scene = scenario.get("scene", "insertion_bench")
     if scene not in SCENES:
@@ -56,6 +75,9 @@ def load_scenario(path) -> dict:
         "robot_xml": str(ROBOT_XML),
         "socket_mount_error_m": list(mount_error),
         "scene": scene,
+        "timing": timing,
+        "safety": safety,
+        "force_sensor": _force_sensor(scenario.get("force_sensor", {}), timing["force_sensor_period_s"]),
         "backend": "mujoco",
         "execution": "mujoco_task",
         "show_line": scene == "station",
@@ -80,20 +102,20 @@ def load_scenario(path) -> dict:
     resolved["observation_sources"] = {
         "world": "MuJoCo world. Origin is the nominal robot base because mount_xyz_m is the station mount.",
         "tcp_position": "sim_truth_world plus configured Gaussian noise",
-        "tcp_orientation": "sim_truth_world, no orientation noise in this version",
+        "tcp_orientation": "simulated robot feedback, no orientation noise in this version",
         "socket_position": "workcell panel_x/panel_z plus conveyor encoder Y; mount error is not observed",
         "socket_velocity": "conveyor slide velocity along world Y, plus configured noise",
-        "wrench": "contact wrench on the plug at the force_sensor point, world frame, plus force noise",
-        "site_sensor_raw": "MuJoCo force/torque site sensor; includes parent-joint load and is not used for control",
+        "wrench": resolved["force_sensor"]["mode"],
+        "site_sensor_raw": "MuJoCo force/torque site sensor reporting parent-on-child wrench in site axes",
         "conveyor_reference": "open-loop command profile; not an input to the arm controller",
     }
     resolved["controller_inputs"] = {
         "pid": [
-            "tcp_position_observed", "tcp_orientation_sim_truth", "socket_position_observed",
+            "tcp_position_observed", "tcp_orientation_observed", "socket_position_observed",
             "wrench_observed",
         ],
         "pid_velocity_feedforward": [
-            "tcp_position_observed", "tcp_orientation_sim_truth", "socket_position_observed",
+            "tcp_position_observed", "tcp_orientation_observed", "socket_position_observed",
             "socket_velocity_observed_along_conveyor", "wrench_observed",
         ],
     }[resolved["controller"]]
@@ -112,6 +134,52 @@ def load_scenario(path) -> dict:
     if resolved["observation_source"] != "encoder":
         _attach_vision(resolved, scenario.get("vision", {}))
     return resolved
+
+
+
+def apply_force_sensor_mode(config, mode):
+    settings = {**config["force_sensor"], "mode": mode}
+    config["force_sensor"] = _force_sensor(settings, config["timing"]["force_sensor_period_s"])
+    config["observation_sources"]["wrench"] = mode
+    return config
+
+
+def _force_sensor(overrides, period_s):
+    mode = overrides.get("mode", "ideal_contact")
+    if mode not in FORCE_SENSOR_MODES:
+        raise ValueError(f"Unknown force sensor mode: {mode}")
+    if overrides.get("inertia_compensation"):
+        raise ValueError("Dynamic inertial compensation is unavailable for this model")
+    config = {"mode": mode}
+    for key in ("bias", "noise_std", "bias_drift_per_s", "saturation"):
+        values = overrides.get(key, None if key == "saturation" else [0.] * 6)
+        if values is None and key == "saturation":
+            config[key] = None
+            continue
+        vector = list(map(float, values))
+        if (len(vector) != 6 or not all(map(isfinite, vector))
+                or (key == "noise_std" and min(vector) < 0)
+                or (key == "saturation" and min(vector) <= 0)):
+            raise ValueError(f"Invalid six-axis force sensor {key}")
+        config[key] = vector
+    for key, default in (("low_pass_hz", 0.), ("delay_s", 0.), ("max_age_s", 3 * period_s)):
+        value = float(overrides.get(key, default))
+        if not isfinite(value) or value < 0:
+            raise ValueError(f"Invalid force sensor {key}")
+        config[key] = value
+    if mode != "ideal_contact" and config["max_age_s"] < config["delay_s"] + period_s - 1e-12:
+        raise ValueError("Force sensor max_age_s must cover delay_s plus one sample period")
+    mass = overrides.get("mass_kg")
+    com = overrides.get("com_sensor_m")
+    if (mass is None) != (com is None):
+        raise ValueError("Specify both force sensor mass_kg and com_sensor_m")
+    if mass is not None:
+        mass = float(mass)
+        com = list(map(float, com))
+        if not isfinite(mass) or mass < 0 or len(com) != 3 or not all(map(isfinite, com)):
+            raise ValueError("Invalid force sensor load calibration")
+    config.update(mass_kg=mass, com_sensor_m=com)
+    return config
 
 
 def _attach_vision(config: dict, overrides: dict):
@@ -153,6 +221,9 @@ def _attach_vision(config: dict, overrides: dict):
         "position_axes": overrides.get("position_axes", {"x": "workcell", "y": "camera", "z": "workcell"}),
         "velocity_axes": overrides.get("velocity_axes", {"x": "zero", "y": "camera", "z": "zero"}),
         "delivery_delay_s": float(overrides.get("delivery_delay_s", 0.0)),
+        "delivery_jitter_std_s": float(overrides.get("delivery_jitter_std_s", 0.0)),
+        "drop_probability": float(overrides.get("drop_probability", 0.0)),
+        "faults": [dict(fault) for fault in overrides.get("faults", [])],
     }
     config["sources"]["cameras"] = str(CAMERAS_PATH.relative_to(ROOT))
 
@@ -180,8 +251,6 @@ def apply_observation_source(
         config.pop("vision_feature", None)
         return config
     overrides = dict(config.get("vision", {}))
-    if config.get("cameras") and camera_id in (None, overrides.get("camera_id")):
-        overrides.update(config["cameras"][0])
     if config.get("cameras") and camera_id in (None, overrides.get("camera_id")):
         overrides.update(config["cameras"][0])
     if camera_id:

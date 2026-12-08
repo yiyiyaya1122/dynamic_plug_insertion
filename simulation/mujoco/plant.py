@@ -112,6 +112,14 @@ class InsertionPlant:
         rotation = self.data.site_xmat[site_id].reshape(3, 3).copy()
         return self.data.site_xpos[site_id].copy(), rotation
 
+    def nominal_sensor_load(self):
+        """Derive a rigid payload calibration from model mass properties at reset."""
+        site = self.index.force_sensor
+        body = self.model.site_bodyid[site]
+        position, rotation = self._site_pose(site)
+        mass = float(self.model.body_subtreemass[body])
+        return mass, rotation.T @ (self.data.subtree_com[body] - position)
+
     def truth(self) -> dict:
         tcp_position, tcp_rotation = self._site_pose(self.index.tcp)
         sensor_position, sensor_rotation = self._site_pose(self.index.force_sensor)

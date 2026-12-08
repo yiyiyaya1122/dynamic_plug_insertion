@@ -3,6 +3,7 @@
 import argparse
 from pathlib import Path
 
+from tasks.dynamic_insertion.config import FORCE_SENSOR_MODES
 from tasks.dynamic_insertion.runner import run_comparison, run_repeats, run_scenario
 
 DEMOS = {
@@ -26,6 +27,7 @@ def main(argv=None):
     parser.add_argument("--scene", choices=["insertion_bench", "station"], help="MuJoCo scene. Default is the scenario value, normally insertion_bench.")
     parser.add_argument("--observation-source", choices=["encoder", "vision_shadow", "vision"])
     parser.add_argument("--camera-id", default=None)
+    parser.add_argument("--force-sensor-mode", choices=sorted(FORCE_SENSOR_MODES))
     parser.add_argument("--feature-method", choices=["holes_s3", "holes_geometry", "panel_patch"])
     parser.add_argument("--strict-model", action="store_true", help="Require a detected S3 socket ROI")
     parser.add_argument("--show-camera", action="store_true", help="Display live RGB and metric depth for a vision run")
@@ -41,6 +43,8 @@ def main(argv=None):
         parser.error("Set the conveyor profile in the scenario for comparison or repeats")
     if (args.demo == "compare" or args.repeats > 1) and (args.feature_method or args.strict_model or args.show_camera):
         parser.error("Use a configured scenario for repeats or comparison")
+    if (args.demo == "compare" or args.repeats > 1) and args.force_sensor_mode:
+        parser.error("Set the force sensor mode in the scenario for comparison or repeats")
     if args.demo is None and args.scenario is None:
         parser.error("Choose --demo or --scenario")
     path = DEMOS[args.demo] if args.demo else args.scenario
@@ -70,6 +74,7 @@ def main(argv=None):
         observation_source=args.observation_source, camera_id=args.camera_id,
         feature_method=args.feature_method, strict_model=args.strict_model, show_camera=args.show_camera,
         conveyor_profile=args.conveyor_profile, event_at=args.event_at, rwa_overlay=args.rwa_overlay,
+        force_sensor_mode=args.force_sensor_mode,
     )
     metrics = result["metrics"]
     print(

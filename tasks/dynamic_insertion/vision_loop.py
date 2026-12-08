@@ -2,12 +2,23 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 import numpy as np
 from scipy.spatial.transform import Rotation
 
 from algorithms.vision.socket_track import SocketVelocityPipeline
 from interfaces.vision import load_camera
 from simulation.mujoco.cameras import CameraCapture
+from simulation.scheduling.sensors import DelayQueue, PeriodicTrigger, SensorMeasurement
+
+
+@dataclass(frozen=True)
+class CameraSample:
+    rgb: np.ndarray
+    depth_m: np.ndarray
+    parent_position_m: np.ndarray
+    parent_quaternion_xyzw: np.ndarray
 
 
 class VisionLoop:
@@ -21,9 +32,19 @@ class VisionLoop:
             self.camera, vision["feature"], vision["estimator"], config["conveyor_axis_world"],
         )
         self.delay_s = float(vision.get("delivery_delay_s", 0.0))
+        self.jitter_s = float(vision.get("delivery_jitter_std_s", 0.0))
+        self.drop_probability = float(vision.get("drop_probability", 0.0))
+        if not (np.isfinite(self.delay_s) and self.delay_s >= 0.0
+                and np.isfinite(self.jitter_s) and self.jitter_s >= 0.0
+                and 0.0 <= self.drop_probability <= 1.0):
+            raise ValueError("Invalid camera delay, jitter or drop probability")
         self.faults = list(vision.get("faults", []))
-        self.next_capture_s = 0.0
-        self.latest = None
+        self.rng = np.random.default_rng(np.random.SeedSequence([int(config["seed"]), 405]))
+        self.trigger = PeriodicTrigger(self.camera.period_s)
+        self.pending = DelayQueue()
+        self.sequence_id = 0
+        self.last_delivered_id = -1
+        self.latest = {}
         self.frames = []
         self.monitor = None
         if vision.get("show_camera"):
@@ -53,46 +74,68 @@ class VisionLoop:
             np.savez_compressed(directory / f"{name}_rgbd.npz",
                                 capture_time_s=stamp, rgb=rgb, depth_m=depth)
 
-    def poll(self, truth: dict, time_s: float) -> dict:
-        if self.latest is not None and time_s + 1e-9 < self.next_capture_s:
-            aged = dict(self.latest)
-            age = time_s - float(self.latest["capture_time_s"])
-            aged["age_s"] = age
-            if age > float(self.config["vision"]["estimator"]["max_age_s"]):
-                aged["valid"] = False
-                aged["reason"] = "observation_expired"
-                aged["velocity_m_s"] = 0.0
-            elif age > float(self.config["vision"]["estimator"]["max_prediction_s"]):
-                aged["valid"] = False
-                aged["reason"] = "prediction_expired"
-                aged["velocity_m_s"] = 0.0
-            elif self.latest.get("valid"):
-                aged["position_m"] = float(self.latest["position_m"]) + float(self.latest["velocity_m_s"]) * age
-            return aged
+    def _capture(self, robot_feedback, time_s):
+        sequence_id = self.sequence_id
+        self.sequence_id += 1
+        active = {
+            fault["kind"] for fault in self.faults
+            if float(fault["start_s"]) <= time_s < float(fault["start_s"]) + float(fault["duration_s"])
+        }
+        if "drop" in active or self.rng.random() < self.drop_probability:
+            return
         frame = self.capture.render(self.plant.data, time_s)
-        rgb, depth = _fault(frame["rgb"], frame["depth_m"], time_s, self.faults)
+        rgb, depth = _fault(frame["rgb"], frame["depth_m"], active)
         self.last_rgbd = (time_s, rgb, depth)
         if self.first_rgbd is None:
             self.first_rgbd = self.last_rgbd
-        position, quaternion = _parent_pose(self.camera, truth, float(self.config.get("tool_z_m", 0.0)))
-        estimate = self.pipeline.update(
-            rgb, depth, time_s, time_s + self.delay_s, position, quaternion,
+        position, quaternion = _parent_pose(self.camera, robot_feedback, float(self.config.get("tool_z_m", 0.0)))
+        delay = max(0.0, self.delay_s + self.rng.normal(0.0, self.jitter_s))
+        measurement = SensorMeasurement(
+            time_s, time_s + delay, sequence_id, self.camera.camera_id,
+            not bool(active & {"occlude", "depth_invalid"}),
+            CameraSample(rgb, depth, position, quaternion),
         )
-        if self.monitor is not None:
-            self.monitor.update(time_s, rgb, depth, estimate.get("holes_px"), estimate.get("feature_reason"))
-        estimate["image_shape"] = list(rgb.shape)
-        self.frames.append({
-            "capture_time_s": time_s,
-            "pixel": estimate.get("pixel"),
-            "reason": estimate["feature_reason"],
-            "velocity_m_s": estimate["velocity_m_s"],
-            "valid": estimate["valid"],
-            "rgb": rgb,
-            "point_base_m": estimate.get("point_base_m"),
-        })
-        self.latest = estimate
-        self.next_capture_s = time_s + self.camera.period_s
-        return estimate
+        self.pending.schedule(measurement)
+        if "duplicate" in active:
+            self.pending.schedule(measurement)
+
+    def poll(self, robot_feedback: dict, time_s: float) -> dict:
+        if self.trigger.due(time_s):
+            self._capture(robot_feedback, time_s)
+        for measurement in self.pending.ready(time_s):
+            if measurement.sequence_id <= self.last_delivered_id:
+                continue
+            self.last_delivered_id = measurement.sequence_id
+            sample = measurement.data
+            estimate = self.pipeline.update(
+                sample.rgb, sample.depth_m, measurement.capture_time_s, time_s,
+                sample.parent_position_m, sample.parent_quaternion_xyzw,
+            )
+            if self.monitor is not None:
+                self.monitor.update(time_s, sample.rgb, sample.depth_m, estimate.get("holes_px"), estimate.get("feature_reason"))
+            self.latest = {
+                **estimate,
+                "image_shape": list(sample.rgb.shape),
+                "available_time_s": measurement.available_time_s,
+                "delivery_processed_time_s": time_s,
+                "measurement_sequence_id": measurement.sequence_id,
+                "measurement_valid": measurement.valid and estimate.get("point_base_m") is not None,
+            }
+            self.frames.append({
+                "capture_time_s": measurement.capture_time_s,
+                "pixel": estimate.get("pixel"),
+                "reason": estimate["feature_reason"],
+                "velocity_m_s": estimate["velocity_m_s"],
+                "valid": estimate["valid"],
+                "rgb": sample.rgb,
+                "point_base_m": estimate.get("point_base_m"),
+            })
+        prediction = self.pipeline.estimator.predict(time_s)
+        return {
+            **self.latest,
+            **prediction,
+            "last_delivered_capture_time_s": self.latest.get("capture_time_s"),
+        }
 
 
 def _parent_pose(camera, truth: dict, tool_z_m: float):
@@ -106,14 +149,9 @@ def _parent_pose(camera, truth: dict, tool_z_m: float):
     return position, quaternion
 
 
-def _fault(rgb, depth, time_s, faults):
-    rgb = np.array(rgb, copy=True)
-    depth = np.array(depth, copy=True)
-    for fault in faults:
-        if float(fault["start_s"]) <= time_s < float(fault["start_s"]) + float(fault["duration_s"]):
-            if fault["kind"] == "occlude":
-                rgb[:] = 0
-                depth[:] = np.nan
-            elif fault["kind"] == "depth_invalid":
-                depth[:] = np.nan
+def _fault(rgb, depth, active):
+    if "occlude" in active:
+        return np.zeros_like(rgb), np.full_like(depth, np.nan)
+    if "depth_invalid" in active:
+        return rgb, np.full_like(depth, np.nan)
     return rgb, depth

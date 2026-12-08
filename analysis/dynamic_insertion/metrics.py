@@ -104,4 +104,18 @@ def compute_metrics(arrays, config, outcome, reason) -> dict:
             arm_returned_to_start=bool(states[-1] == "done" and arrays["arm_reset"][-1]),
             final_arm_reset_error_rad=float(arrays["arm_reset_error_rad"][-1]),
         )
+    if "online_observation_status" in arrays:
+        status = np.asarray(arrays["online_observation_status"], dtype=str)
+        transitions = np.flatnonzero(np.r_[True, status[1:] != status[:-1]])
+        stops = np.flatnonzero(arrays["coordinated_stop_requested"])
+        after_stop = np.asarray(arrays["command_linear_m_s"])[stops[0]:] @ insertion if stops.size else None
+        result["safety"] = {
+            "status_transitions": [{"time_s": float(time[index]), "status": status[index]} for index in transitions],
+            "coordinated_stop_requested_at_s": float(time[stops[0]]) if stops.size else None,
+            "positive_axial_command_after_coordinated_stop": bool(np.any(after_stop > 1e-10)) if stops.size else None,
+            "peak_observed_force_n": float(np.max(np.linalg.norm(arrays["wrench_observed_world_n"][:, :3], axis=1))),
+            "peak_observed_torque_nm": float(np.max(np.linalg.norm(arrays["wrench_observed_world_n"][:, 3:], axis=1))),
+            "withdrawal_completed": result.get("withdrawal_completed"),
+        }
+        result["target_available_fraction"] = float(np.mean(arrays["online_target_valid"]))
     return result

@@ -2,24 +2,32 @@
 
 from __future__ import annotations
 
+from collections import deque
+from dataclasses import replace
 from datetime import datetime
 import json
 from pathlib import Path
 
 import numpy as np
+from scipy.spatial.transform import Rotation
 
 from analysis.dynamic_insertion.metrics import compute_metrics
 from analysis.dynamic_insertion.plots import plot_comparison, plot_run
 from interfaces.frames import normalize, project_axes, rotate_wrench, transport_wrench
+from interfaces.messages import CartesianVelocityCommand
 from recording.provenance import file_sha256, repository_version
 from recording.store import write_json, write_streams
 from rwa.model import pose
 from rwa.registry import load_robot
 from simulation.conveyor.trajectory import ConveyorReference, servo_velocity
 from simulation.mujoco.plant import InsertionPlant
+from simulation.scheduling.sensors import PeriodicTrigger
+from simulation.sensors.insertion import InsertionSensorSampler
 from tasks.dynamic_insertion.config import ROOT, load_scenario
-from tasks.dynamic_insertion.criteria import TrialJudge, full_diameter_depth
+from tasks.dynamic_insertion.criteria import full_diameter_depth
+from tasks.dynamic_insertion.evaluator import GroundTruthEvaluator
 from tasks.dynamic_insertion.policy import InsertionPolicy
+from tasks.dynamic_insertion.state_machine import InsertionObservation, InsertionStateMachine
 
 STATE_ORDER = ("sync", "approach", "insert", "hold", "success", "release", "retreat", "reset", "done", "failed")
 
@@ -30,29 +38,8 @@ def _tilt(rotation, axis) -> float:
     return float(np.arccos(cosine))
 
 
-def _observe(truth, time_s, rng, config, axial_reference, insertion_axis):
-    noise = config["observation"]
-    tcp = truth["tcp_position_m"] + rng.normal(0.0, float(noise["tcp_position_noise_std_m"]), 3)
-    encoder = float(truth["slide_position_m"] + rng.normal(0.0, float(noise["encoder_position_noise_std_m"])))
-    encoder_velocity = float(
-        truth["slide_velocity_m_s"] + rng.normal(0.0, float(noise["encoder_velocity_noise_std_m_s"]))
-    )
-    force = truth["wrench_world_n"][0] + rng.normal(0.0, float(noise["force_noise_std_n"]), 3)
-    socket = np.array([config["panel_x_m"], config["start_y_m"] + encoder, config["panel_z_m"]], dtype=float)
-    return {
-        "stamp_s": time_s,
-        "tcp_position_m": tcp,
-        "tcp_quaternion_xyzw": truth["tcp_quaternion_xyzw"],
-        "socket_position_m": socket,
-        "socket_velocity_m_s": np.array([0.0, encoder_velocity, 0.0]),
-        "wrench_world_n": force,
-        "axial_hold_error_m": axial_reference - float(np.dot(tcp, insertion_axis)),
-        "encoder_joint_m": encoder,
-    }
-
-
-def _row(time_s, state, truth, observation, command, joint_command, joint_velocity,
-         conveyor_velocity, config, insertion_axis, progress, emergency_active, conveyor_stopped, arm_reset, joint_targets):
+def _row(time_s, state, truth, observation, command, command_source, control_updated, fsm_updated, joint_command, joint_velocity,
+         conveyor_velocity, config, insertion_axis, progress, emergency_active, conveyor_stopped, arm_reset, joint_targets, judge):
     tcp = truth["tcp_position_m"]
     mouth = truth["socket_position_m"]
     delta = tcp - mouth
@@ -61,7 +48,7 @@ def _row(time_s, state, truth, observation, command, joint_command, joint_veloci
     tilt = _tilt(truth["tcp_rotation"], insertion_axis)
     force, torque = truth["wrench_world_n"]
     axial_force, _ = project_axes(force, insertion_axis)
-    observed_force = np.asarray(observation["wrench_world_n"], dtype=float)
+    observed_force = np.asarray(observation.get("wrench_world_n", np.zeros(3)), dtype=float)
     observed_axial, _ = project_axes(observed_force, insertion_axis)
     observed_delta = np.asarray(observation["tcp_position_m"]) - np.asarray(observation["socket_position_m"])
     observed_depth = float(np.dot(observed_delta, insertion_axis))
@@ -69,9 +56,15 @@ def _row(time_s, state, truth, observation, command, joint_command, joint_veloci
     sensor_force, sensor_torque = rotate_wrench(force, torque, truth["sensor_rotation"])
     tcp_force, tcp_torque = transport_wrench(force, torque, tcp - truth["sensor_position_m"])
     depths, deepest, blades_fit = progress
-    plug_depths = depths
+    plug_depths, plug_fits = depths, blades_fit
+    plug_radial, plug_tilt = radial, tilt
     if truth["plug_released"]:
-        plug_depths, _, _ = _blade_progress(truth, config, plug=True)
+        plug_depths, _, plug_fits = _blade_progress(
+            truth["plug_position_m"], truth["plug_rotation"], truth["socket_position_m"], config,
+        )
+        plug_delta = truth["plug_position_m"] - mouth
+        plug_radial = float(np.linalg.norm(plug_delta - np.dot(plug_delta, insertion_axis) * insertion_axis))
+        plug_tilt = _tilt(truth["plug_rotation"], insertion_axis)
     tip_depth = float(np.min(depths))
     effective = max(0.0, full_diameter_depth(tip_depth, radial, config)) if blades_fit else 0.0
     linear = np.zeros(3) if command is None else command.linear_m_s
@@ -80,10 +73,28 @@ def _row(time_s, state, truth, observation, command, joint_command, joint_veloci
         "time_s": time_s,
         "state": state,
         "phase": stage_name(state),
+        "online_observation_status": judge.decision_status,
+        "online_target_valid": observation["target_valid"],
+        "robot_state_capture_s": observation["robot_state_capture_s"],
+        "encoder_capture_s": observation["encoder_capture_s"],
+        "force_capture_s": observation.get("force_capture_s", -1.0),
+        "force_available_s": observation.get("force_available_s", -1.0),
+        "wrench_valid": observation["wrench_valid"],
+        "wrench_saturated": observation.get("wrench_saturated", False),
+        "control_updated": control_updated,
+        "state_machine_updated": fsm_updated,
+        "command_source": command_source,
+        "command_issued_s": command.stamp_s if command is not None else -1.0,
+        "command_executed_s": time_s if command is not None else -1.0,
+        "online_seating_verified": judge.seat_verified,
+        "coordinated_stop_requested": judge.coordinated_stop_requested,
         "conveyor_emergency_active": emergency_active,
         "conveyor_stopped": conveyor_stopped,
         "blade_tip_depths_m": depths.tolist(),
         "plug_blade_tip_depths_m": plug_depths.tolist(),
+        "plug_blades_fit": plug_fits,
+        "plug_radial_error_m": plug_radial,
+        "plug_tilt_rad": plug_tilt,
         "plug_position_m": truth["plug_position_m"].tolist(),
         "plug_released": truth["plug_released"],
         "gripper_opening": truth["gripper_opening"],
@@ -103,7 +114,11 @@ def _row(time_s, state, truth, observation, command, joint_command, joint_veloci
         "wrench_world_at_force_sensor_n": np.concatenate([force, torque]).tolist(),
         "wrench_world_at_tcp_n": np.concatenate([tcp_force, tcp_torque]).tolist(),
         "wrench_sensor_frame_n": np.concatenate([sensor_force, sensor_torque]).tolist(),
-        "wrench_observed_world_n": np.concatenate([observed_force, torque]).tolist(),
+        "wrench_observed_world_n": np.r_[observed_force, observation.get("torque_world_nm", np.zeros(3))].tolist(),
+        "wrench_raw_sensor": np.asarray(observation.get("wrench_raw_sensor", np.zeros(6))).tolist(),
+        "wrench_compensated_sensor": np.asarray(observation.get("wrench_compensated_sensor", np.zeros(6))).tolist(),
+        "wrench_filtered_sensor": np.asarray(observation.get("wrench_filtered_sensor", np.zeros(6))).tolist(),
+        "wrench_filtered_world_at_tcp": np.asarray(observation.get("wrench_filtered_world_at_tcp", np.zeros(6))).tolist(),
         "site_sensor_raw": truth["site_sensor_raw"].tolist(),
         "command_linear_m_s": np.asarray(linear, dtype=float).tolist(),
         "command_angular_rad_s": np.asarray(angular, dtype=float).tolist(),
@@ -119,7 +134,7 @@ def _row(time_s, state, truth, observation, command, joint_command, joint_veloci
         "tilt_rad": tilt,
         "compressive_axial_force_n": max(0.0, -axial_force),
         "observed_lateral_m": observed_lateral,
-        "observed_tip_depth_m": float(np.dot(observation["tcp_position_m"], insertion_axis) - config["panel_x_m"]),
+        "observed_tip_depth_m": observed_depth,
         "observed_compressive_n": max(0.0, -observed_axial),
         "arm_q_rad": np.asarray(truth["arm_q_rad"], dtype=float).tolist(),
         "vision_velocity_m_s": float((observation.get("vision") or {}).get("velocity_m_s") or 0.0),
@@ -130,7 +145,16 @@ def _row(time_s, state, truth, observation, command, joint_command, joint_veloci
         "vision_feature_reason": str((observation.get("vision") or {}).get("feature_reason") or ""),
         "vision_reason": str((observation.get("vision") or {}).get("reason") or ""),
         "vision_capture_time_s": float((observation.get("vision") or {}).get("capture_time_s") or 0.0),
+        "vision_available_time_s": _vision_time(observation, "available_time_s"),
+        "vision_last_delivered_capture_time_s": _vision_time(observation, "last_delivered_capture_time_s"),
+        "vision_last_valid_measurement_time_s": _vision_time(observation, "last_valid_measurement_time_s"),
+        "vision_state_time_s": _vision_time(observation, "state_time_s"),
     }
+
+
+def _vision_time(observation, key):
+    value = (observation.get("vision") or {}).get(key)
+    return float(value) if value is not None else -1.0
 
 
 def run_trial(config: dict, output_dir: Path, on_frame=None, frame_period_s: float = 0.05) -> dict:
@@ -170,10 +194,16 @@ def run_trial(config: dict, output_dir: Path, on_frame=None, frame_period_s: flo
             vision_loop.monitor.set_reachability(reachability)
     policy = InsertionPolicy(config)
     reference = ConveyorReference(**config["conveyor"])
-    judge = TrialJudge(config)
-    rng = np.random.default_rng(int(config["seed"]))
+    judge = InsertionStateMachine(config)
     axial_reference = float(np.dot(world_target, insertion_axis))
-    dt = float(config["control_period_s"])
+    sampler = InsertionSensorSampler(config, axial_reference, insertion_axis, plant)
+    control_period = float(config["control_period_s"])
+    control_clock = PeriodicTrigger(control_period)
+    fsm_clock = PeriodicTrigger(config["timing"]["state_machine_period_s"])
+    command_delay = config["timing"]["command_delay_s"]
+    command_queue = deque()
+    active_command = None
+    dt = float(config["physics_period_s"])
     steps = int(round(float(config["duration_s"]) / dt))
     truth = plant.truth()
     if line_view is not None:
@@ -192,32 +222,24 @@ def run_trial(config: dict, output_dir: Path, on_frame=None, frame_period_s: flo
     previous = None
     for step in range(steps + 1):
         time_s = step * dt
-        observation = _observe(truth, time_s, rng, config, axial_reference, insertion_axis)
+        observation = sampler.poll(truth, time_s)
         if vision_loop is not None:
             from tasks.dynamic_insertion.vision_obs import merge_vision_observation
 
             if vision_loop.monitor is not None:
                 vision_loop.monitor.line_speed_m_s = truth["slide_velocity_m_s"]
-            observation = merge_vision_observation(observation, vision_loop.poll(truth, time_s), config)
-        observed_delta = observation["socket_position_m"] - observation["tcp_position_m"]
-        observed_axial = float(np.dot(observed_delta, insertion_axis))
-        observed_lateral = float(np.linalg.norm(observed_delta - observed_axial * insertion_axis))
-        if config.get("observation_source") == "vision" and not observation.get("alignment_from_vision", False):
-            observed_lateral = 1.0
-        progress = _blade_progress(truth, config)
+            observation = merge_vision_observation(observation, vision_loop.poll(observation, time_s), config)
         emergency_active = reference.emergency_active(time_s)
-        conveyor_stopped = abs(truth["slide_velocity_m_s"]) <= .0005
-        arm_reset = truth["reset_error_rad"] <= .005 and truth["reset_speed_rad_s"] <= .015
-        state = judge.update(
-            observed_lateral,
-            float(np.dot(observation["tcp_position_m"], insertion_axis) - config["panel_x_m"]),
-            max(0.0, -float(np.dot(observation["wrench_world_n"], insertion_axis))),
-            *_truth_progress(truth, insertion_axis, progress),
-            emergency_stop=emergency_active,
-            conveyor_stopped=conveyor_stopped,
-            arm_reset=arm_reset,
+        online = _online_observation(observation, config, insertion_axis, emergency_active)
+        fsm_updated = (
+            fsm_clock.due(time_s) or emergency_active or not online.target_valid
+            or not online.wrench_valid or online.limit_violation is not None
         )
-        if state != previous:
+        state = judge.update(online) if fsm_updated else judge.state
+        state_changed = state != previous
+        if state_changed:
+            command_queue.clear()
+            active_command = None
             transitions.append(
                 {"time_s": time_s, "from": previous, "to": state, "reason": judge.last_reason}
             )
@@ -238,24 +260,58 @@ def run_trial(config: dict, output_dir: Path, on_frame=None, frame_period_s: flo
         joint_command, joint_velocity = reference.sample(time_s)
         actuator = 0.0
         command = None
+        command_source = "none"
+        control_updated = False
+        control_due = control_clock.due(time_s)
         if state not in {"failed", "done"} and step < steps:
             actuator = servo_velocity(
                 joint_command,
                 joint_velocity,
-                truth["slide_position_m"],
+                observation["encoder_joint_m"],
                 config["conveyor_servo"]["kp"],
                 config["conveyor_servo"]["velocity_limit_m_s"],
             )
+            if judge.coordinated_stop_requested:
+                actuator = 0.0
             if state == "reset":
+                command_source = "joint_reset"
                 plant.apply_reset(actuator)
             else:
-                command = policy.command(observation, state)
+                stop_pending = judge.coordinated_stop_requested and not online.conveyor_stopped
+                if not online.target_valid or not online.wrench_valid or stop_pending:
+                    command_queue.clear()
+                    active_command = None
+                    if stop_pending:
+                        # During coordinated braking only, use the independent
+                        # drive feedback to match the decelerating carrier.
+                        command = CartesianVelocityCommand(
+                            time_s, dt, "world",
+                            observation["supervisor_encoder_velocity_m_s"] * policy.conveyor_axis,
+                            np.zeros(3),
+                        )
+                    else:
+                        command = policy.command(observation, state)
+                    command_source = "safety"
+                else:
+                    if control_due or state_changed:
+                        proposed = policy.command(observation, state)
+                        control_updated = True
+                        command_queue.append((
+                            time_s + command_delay,
+                            replace(proposed, valid_for_s=control_period + command_delay),
+                        ))
+                    while command_queue and command_queue[0][0] <= time_s:
+                        _, active_command = command_queue.popleft()
+                    if active_command is not None and active_command.fresh(time_s):
+                        command = active_command
+                        command_source = "controller"
                 plant.apply(command, actuator, time_s)
+        progress = _blade_progress(truth["tcp_position_m"], truth["tcp_rotation"], truth["socket_position_m"], config)
         rows.append(
             _row(
-                time_s, state, truth, observation, command, joint_command, joint_velocity,
-                actuator, config, insertion_axis, progress, emergency_active, conveyor_stopped,
-                arm_reset, plant.data.ctrl[plant.index.arm_actuators],
+                time_s, state, truth, observation, command, command_source, control_updated, fsm_updated, joint_command, joint_velocity,
+                actuator, config, insertion_axis, progress, emergency_active, online.conveyor_stopped,
+                online.arm_reset, plant.data.ctrl[plant.index.arm_actuators], judge,
             )
         )
         if on_frame is not None and step % max(int(round(frame_period_s / dt)), 1) == 0:
@@ -287,9 +343,16 @@ def run_trial(config: dict, output_dir: Path, on_frame=None, frame_period_s: flo
             {"time_s": rows[-1]["time_s"], "from": previous, "to": judge.state, "reason": judge.last_reason}
         )
     arrays = write_streams(output_dir / "streams.npz", rows)
-    replay = TrialJudge(config).replay(rows)
-    if replay != (outcome, reason):
-        raise RuntimeError(f"Recorded trial does not replay: {replay} vs {(outcome, reason)}")
+    online_outcome, online_reason = outcome, reason
+    evaluator = GroundTruthEvaluator(config)
+    for row in rows:
+        evaluator.update(row)
+    evaluation = evaluator.finish(judge.seat_verified)
+    if outcome == "success":
+        if not evaluation["release_while_physically_seated"]:
+            outcome, reason = "failed", "physical_seating_not_verified"
+        elif not evaluation["modeled_pose_retained"]:
+            outcome, reason = "failed", "released_pose_not_retained"
     version = repository_version(ROOT)
     metadata = {
         "run_id": output_dir.name,
@@ -314,7 +377,8 @@ def run_trial(config: dict, output_dir: Path, on_frame=None, frame_period_s: flo
         ),
         "command": {
             "frame": "world",
-            "valid_for_s": dt,
+            "valid_for_s": control_period + command_delay,
+            "delivery_delay_s": command_delay,
             "quaternion": "xyzw",
             "transform": "T_parent_child maps child coordinates into the parent",
         },
@@ -341,8 +405,13 @@ def run_trial(config: dict, output_dir: Path, on_frame=None, frame_period_s: flo
         "observation_source": config.get("observation_source", "encoder"),
         "vision_axes": (config.get("vision") or {}).get("position_axes"),
         "camera": (config.get("cameras") or [None])[0],
-        "online_judge_inputs": "timestamped socket observation and measured wrench; stale vision cannot open the sync gate",
-        "sim_score_inputs": "MuJoCo mouth pose, tip depth, radial error, and contact wrench",
+        "online_outcome": online_outcome,
+        "online_reason": online_reason,
+        "evaluation": evaluation,
+        "force_sensor_mode": config["force_sensor"]["mode"],
+        "force_sensor_load_calibration": sampler.load_calibration,
+        "online_judge_inputs": "nominal geometry, sampled robot feedback, selected target source, wrench observation and conveyor interlock",
+        "sim_score_inputs": "actual MuJoCo mouth pose, blade depths, fit, tilt and modeled release; offline only",
         "physical_socket": "socket_carriage slide joint; the scored mouth site is on this body",
         "active_panel": "station scene locks panel 0 to the physical mouth and does not swing it",
         "line": config.get("line"),
@@ -351,6 +420,7 @@ def run_trial(config: dict, output_dir: Path, on_frame=None, frame_period_s: flo
     write_json(output_dir / "metadata.json", metadata)
     write_json(output_dir / "transitions.json", transitions)
     metrics = compute_metrics(arrays, config, outcome, reason)
+    metrics.update(online_outcome=online_outcome, online_reason=online_reason, evaluation=evaluation)
     write_json(output_dir / "metrics.json", metrics)
     plot_run(arrays, config, output_dir / "plot.png", f"{config['name']} {config['controller']} {outcome}")
     (output_dir / "scene.xml").write_text(plant.spec.to_xml())
@@ -360,7 +430,7 @@ def run_trial(config: dict, output_dir: Path, on_frame=None, frame_period_s: flo
     return {"output": str(output_dir), "metrics": metrics, "metadata": metadata, "arrays": arrays, "config": config}
 
 
-def _blade_progress(truth, connector, *, plug=False):
+def _blade_progress(position, rotation, mouth, connector):
     # The slot plane is world YZ. Check the rotated corners at each tip and
     # where each blade edge crosses the mouth, in its own slot coordinates.
     centers = np.asarray(connector["blade_centers_m"], dtype=float)
@@ -370,10 +440,8 @@ def _blade_progress(truth, connector, *, plug=False):
         connector["blade_half_width_m"], connector["blade_half_height_m"],
     ]
     tips = centers[:,None,:] + corners @ slot_axes
-    rotation = truth["plug_rotation" if plug else "tcp_rotation"]
-    position = truth["plug_position_m" if plug else "tcp_position_m"]
     tip_world = np.pad(tips, ((0,0),(0,0),(0,1))) @ rotation.T
-    tip_world += position - truth["socket_position_m"]
+    tip_world += position - mouth
     depth = np.min(tip_world[:,:,0], axis=1)
     axial = rotation[:,2]
     reach = np.clip(tip_world[:,:,0] / max(axial[0], 1e-6), 0.0, connector["blade_length_m"])
@@ -385,13 +453,44 @@ def _blade_progress(truth, connector, *, plug=False):
     return depth, float(np.max(tip_world[:,:,0])), fits
 
 
-def _truth_progress(truth, insertion_axis, progress):
-    depths, deepest, fits = progress
-    delta = truth["tcp_position_m"] - truth["socket_position_m"]
-    depth = float(np.dot(delta, insertion_axis))
-    radial = float(np.linalg.norm(delta - depth * insertion_axis))
-    axial, _ = project_axes(truth["wrench_world_n"][0], insertion_axis)
-    return float(min(depths)), radial, _tilt(truth["tcp_rotation"], insertion_axis), max(0.0, -axial), fits, deepest
+def _online_observation(observation, config, insertion_axis, emergency_stop):
+    tcp = observation["tcp_position_m"]
+    mouth = observation["socket_position_m"]
+    rotation = Rotation.from_quat(observation["tcp_quaternion_xyzw"]).as_matrix()
+    # Blade tip depths depend on the insertion-axis position. The workcell's
+    # nominal face X remains available for withdrawal after losing vision Y.
+    axial_delta = float(np.dot(tcp, insertion_axis) - config["panel_x_m"])
+    relative = tcp - mouth if observation["target_valid"] else insertion_axis * axial_delta
+    depth = float(np.dot(relative, insertion_axis))
+    lateral = float(np.linalg.norm(relative - depth * insertion_axis))
+    estimated_mouth = tcp - relative
+    depths, deepest, _ = _blade_progress(tcp, rotation, estimated_mouth, config)
+    force = observation.get("wrench_world_n", np.zeros(3))
+    limit_violation = None
+    if observation["wrench_valid"]:
+        torque = observation.get("torque_world_nm", np.zeros(3))
+        for kind, value, limit in (
+            ("force", force, config["safety"]["max_force_n"]),
+            ("torque", torque, config["safety"]["max_torque_nm"]),
+        ):
+            if limit is not None and np.linalg.norm(value) > limit:
+                limit_violation = f"excessive_{kind}"
+                break
+    return InsertionObservation(
+        time_s=observation["stamp_s"],
+        lateral_m=lateral,
+        tip_depth_m=float(min(depths)),
+        deepest_blade_m=deepest,
+        tilt_rad=_tilt(rotation, insertion_axis),
+        compressive_n=max(0.0, -float(np.dot(force, insertion_axis))),
+        target_valid=observation["target_valid"],
+        emergency_stop=emergency_stop,
+        conveyor_stopped=observation["conveyor_stopped"],
+        arm_reset=observation["arm_reset"],
+        gripper_opening=observation["gripper_opening"],
+        wrench_valid=observation["wrench_valid"],
+        limit_violation=limit_violation,
+    )
 
 
 def stage_name(state):
@@ -405,12 +504,14 @@ def stage_name(state):
 
 def run_scenario(path, output_dir=None, seed=None, controller=None, scene=None,
                  observation_source=None, camera_id=None, feature_method=None, strict_model=False, show_camera=False,
-                 conveyor_profile=None, event_at=None, rwa_overlay=False) -> dict:
-    from tasks.dynamic_insertion.config import apply_observation_source, apply_scene
+                 conveyor_profile=None, event_at=None, rwa_overlay=False, force_sensor_mode=None) -> dict:
+    from tasks.dynamic_insertion.config import apply_force_sensor_mode, apply_observation_source, apply_scene
 
     config = load_scenario(path)
     if scene is not None:
         apply_scene(config, scene)
+    if force_sensor_mode is not None:
+        apply_force_sensor_mode(config, force_sensor_mode)
     if conveyor_profile is not None:
         config["conveyor"]["mode"] = conveyor_profile
     if event_at is not None:
@@ -435,11 +536,11 @@ def run_scenario(path, output_dir=None, seed=None, controller=None, scene=None,
         config["controller"] = controller
         config["controller_inputs"] = {
             "pid": [
-                "tcp_position_observed", "tcp_orientation_sim_truth", "socket_position_observed",
+                "tcp_position_observed", "tcp_orientation_observed", "socket_position_observed",
                 "wrench_observed",
             ],
             "pid_velocity_feedforward": [
-                "tcp_position_observed", "tcp_orientation_sim_truth", "socket_position_observed",
+                "tcp_position_observed", "tcp_orientation_observed", "socket_position_observed",
                 "socket_velocity_observed_along_conveyor", "wrench_observed",
             ],
         }[controller]

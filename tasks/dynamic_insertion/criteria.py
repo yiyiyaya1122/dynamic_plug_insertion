@@ -33,6 +33,8 @@ def face_block(tip_depth_m, radial_m, compressive_n, config) -> bool:
 
 
 class TrialJudge:
+    """Legacy truth-based replay for archived runs. Never used by the online runner."""
+
     def __init__(self, config):
         self.config = config
         self.dt = float(config["control_period_s"])

@@ -173,11 +173,14 @@ class PanelLock:
             return None
         if len(ranked) > 1 and ranked[1][0] - distance < max(12.0, 0.20 * size):
             return None
+        self.remember_verified(panel, stamp)
+        return panel
+
+    def remember_verified(self, panel, stamp):
         self.last = panel
         self.stamp = stamp
         self.lost = False
         self.velocity[:] = 0
-        return panel
 
 
 class RegisteredDepth:
@@ -196,22 +199,25 @@ class RegisteredDepth:
         xy = cv2.undistortPoints(np.asarray(pixels, float).reshape(-1, 1, 2), K, D).reshape(-1, 2)
         return np.column_stack((xy, np.ones(len(xy))))
 
-    def _project(self, depth_m, panel):
+    def _project(self, depth_m):
         z = depth_m[::2, ::2].ravel()
         valid = np.isfinite(z) & (0.08 <= z) & (z <= 0.8)
         points = self.rays[valid] * z[valid, None]
         points = points @ self.color_from_depth[:3, :3].T + self.color_from_depth[:3, 3]
-        # Fit on the broad border around the insert, away from chamfers and holes.
-        from_uv = cv2.getPerspectiveTransform(_PLATE_UV, panel.corners)
-        inset = np.float32([[[0.04, 0.05], [0.96, 0.05], [0.96, 0.95], [0.04, 0.95]]])
-        bounds = cv2.perspectiveTransform(inset, from_uv)[0]
-        if len(points) < 60:
-            return np.empty((0, 3)), np.empty((0, 2))
         points = points[points[:, 2] > 0]
         if len(points) < 60:
             return np.empty((0, 3)), np.empty((0, 2))
         pixels, _ = cv2.projectPoints(points, np.zeros(3), np.zeros(3), self.color_K, self.color_D)
-        pixels = pixels.reshape(-1, 2)
+        return points, pixels.reshape(-1, 2)
+
+    @staticmethod
+    def _panel_points(panel, points, pixels):
+        if len(points) < 60:
+            return points, pixels
+        # Fit on the broad border around the insert, away from chamfers and holes.
+        from_uv = cv2.getPerspectiveTransform(_PLATE_UV, panel.corners)
+        inset = np.float32([[[0.04, 0.05], [0.96, 0.05], [0.96, 0.95], [0.04, 0.95]]])
+        bounds = cv2.perspectiveTransform(inset, from_uv)[0]
         selected = np.ones(len(pixels), dtype=bool)
         for start, end in zip(bounds, np.roll(bounds, -1, axis=0)):
             dx, dy = end - start
@@ -223,7 +229,16 @@ class RegisteredDepth:
         return points[selected], pixels[selected]
 
     def estimate(self, panel, depth_m):
-        points, pixels = self._project(depth_m, panel)
+        return self._estimate(panel, *self._project(depth_m))
+
+    def estimate_many(self, panels, depth_m):
+        if not panels:
+            return []
+        projected = self._project(depth_m)
+        return [self._estimate(panel, *projected) for panel in panels]
+
+    def _estimate(self, panel, points, pixels):
+        points, pixels = self._panel_points(panel, points, pixels)
         if len(points) < 60:
             return None
         # Recover the two directions of the rectangular face from RGB.

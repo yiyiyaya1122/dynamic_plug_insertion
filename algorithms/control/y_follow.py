@@ -49,6 +49,7 @@ class YFollowerOutput:
     y_error_m: float | None
     obs_age_s: float | None
     clamped_limit: bool
+    position_source: str | None = None
 
 
 class SingleAxisYFollower:
@@ -72,6 +73,7 @@ class SingleAxisYFollower:
         self.last_obs_y_m: float | None = None
         self.last_obs_vy_m_s: float = 0.0
         self.target_lost = False
+        self.rgb_position: tuple[float, float, float] | None = None
         self.mode = "holding"
 
     def update_observation(self, stamp_s: float, socket_y_m: float, socket_vy_m_s: float | None):
@@ -83,6 +85,7 @@ class SingleAxisYFollower:
             return
         self.last_obs_time_s = stamp_s
         self.last_obs_y_m = socket_y_m
+        self.rgb_position = None
         self.target_lost = False
         if socket_vy_m_s is not None and np.isfinite(socket_vy_m_s):
             raw_v = float(socket_vy_m_s)
@@ -95,7 +98,19 @@ class SingleAxisYFollower:
         else:
             self.last_obs_vy_m_s = 0.0
 
+    def update_rgb_feedback(self, stamp_s, y_m, anchor_s, valid_until_s):
+        if (self.target_lost or anchor_s != self.last_obs_time_s or stamp_s <= anchor_s
+                or not np.isfinite(y_m)
+                or (self.rgb_position is not None and stamp_s <= self.rgb_position[0])):
+            return
+        self.rgb_position = (stamp_s, y_m, valid_until_s)
+
+    def has_fresh_rgb(self, now_s):
+        return (not self.target_lost and self.rgb_position is not None
+                and self.rgb_position[0] <= now_s <= self.rgb_position[2])
+
     def mark_target_lost(self):
+        self.rgb_position = None
         self.target_lost = True
         self.filtered_vel_m_s = 0.0
         self.last_obs_vy_m_s = 0.0
@@ -146,8 +161,14 @@ class SingleAxisYFollower:
             self.filtered_vel_m_s = 0.0
             return self._decelerate(dt_s, "observation_stale", age)
 
+        y = self.last_obs_y_m
+        position_source = "rgbd"
+        if self.has_fresh_rgb(now_s):
+            stamp, y, _ = self.rgb_position
+            age = now_s - stamp
+            position_source = "rgb_flow"
         pred_dt = float(np.clip(age, 0.0, cfg.max_prediction_s))
-        y_socket_pred = self.last_obs_y_m + self.last_obs_vy_m_s * pred_dt
+        y_socket_pred = y + self.last_obs_vy_m_s * pred_dt
         y_target = y_socket_pred + self.y_offset_m
         target_outside_bounds = (y_target < cfg.y_min_m) or (y_target > cfg.y_max_m)
         y_target_clamped = float(np.clip(y_target, cfg.y_min_m, cfg.y_max_m))
@@ -192,4 +213,5 @@ class SingleAxisYFollower:
             y_error_m=y_error,
             obs_age_s=age,
             clamped_limit=clamped,
+            position_source=position_source,
         )

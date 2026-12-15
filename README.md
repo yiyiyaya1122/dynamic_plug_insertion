@@ -260,3 +260,14 @@ MUJOCO_GL=egl python -m tasks.dynamic_insertion --demo fast-moving --scene stati
 ### 实机 D405 插座跟踪
 
 腕部相机节点可发布五孔组合面板下方三孔的 6D 位姿、速度和跟踪状态。启动、调试以及基座系测速配置见 [实机 D405 插座跟踪](docs/LIVE_SOCKET_TRACKING.md)。
+
+## 双臂安规与上方随动接插
+
+从仓库根目录运行同侧双臂工位，R1 为 Flexiv Rizon 4，R2 为 Dobot PULSA 7。默认两轮，验证两只电动测试插座交替往返。
+
+```bash
+env -u PYTHONPATH -u LD_LIBRARY_PATH PYTHONNOUSERSITE=1 \
+  /home/ruiw/projects/ruiw/dynamic_plug_insertion_dual_arm/.venv/bin/python -m tasks.dual_arm_safety --viewer
+```
+
+可用 `--video` 在无界面环境录制，或用 `--audit` 逐物理步检查关节限位和碰撞。工位尺寸、产线速度和碰触保持时间在 `workcells/washer_line/dual_arm_safety.yaml`。流程、日志和验证边界见 [双臂安规工位](docs/DUAL_ARM_SAFETY.md)。

@@ -233,7 +233,7 @@
       <button id="realDryRunBtn" disabled title="不下发运动指令，仅验证真机视觉与控制律">Dry-Run 预演</button>
       <button id="realStopBtn" class="warn-btn" disabled>■ 平滑停止</button>
       <button id="realEstopBtn" class="estop" disabled>⛔ 急停 (Stop)</button>
-      <button id="realResetBtn" class="mini" disabled title="丢锁超时后重新锁定面板">↻ 重置目标锁</button>
+      <button id="realResetBtn" class="mini" disabled title="停止本次跟随后可重新选择面板">↻ 重置目标锁</button>
     </div>
     <div class="grp">
       <span class="lbl">时长</span>
@@ -1070,7 +1070,7 @@ function syncButtons(sim, real) {
   $("realDryRunBtn").disabled = !(realAvail && dobotReady && !realActive);
   $("realStopBtn").disabled = !realActive;
   $("realEstopBtn").disabled = !realActive;
-  $("realResetBtn").disabled = !realAvail;
+  $("realResetBtn").disabled = !realAvail || realActive;
 
   // Sim buttons (locked out while real arm is actively tracking)
   const sBtn = $("simToggleBtn");
@@ -1161,7 +1161,18 @@ function renderAll() {
   const curMode = servo ? servo.mode : (status ? status.state : "idle");
   const modeCls = (curMode === "tracking" || curMode === "observed") ? "ok"
                 : (curMode === "decelerating" || curMode === "holding") ? "warn" : (curMode === "idle" ? "" : "err");
-  setPill($("statePill"), String(curMode || "idle").toUpperCase(), modeCls);
+  const identity = status?.identity;
+  const identityLabels = {
+    identity_confirming: `目标确认 ${identity?.confirmed_frames}/${identity?.required_frames}`,
+    identity_waiting_for_hold: "同一目标已确认 · 等待停稳",
+    identity_no_match: "等待原目标",
+    identity_ambiguous: "候选不唯一 · 保持",
+    identity_velocity_mismatch: "速度不一致 · 保持",
+    identity_waiting_for_base: "等待基座位姿",
+    identity_lost_reset_required: "目标丢失超时 · 停止后重选",
+  };
+  const identityLabel = state.realState?.active ? identityLabels[status?.state] : null;
+  setPill($("statePill"), identityLabel || String(curMode || "idle").toUpperCase(), identityLabel ? "warn" : modeCls);
 
   if (hasServo) {
     const errVal = servo ? servo.y_error_mm : null;
@@ -1193,7 +1204,8 @@ function renderAll() {
   $("kpiFps").textContent = fps !== null ? `${fps.toFixed(1)} Hz` : "REPLAY";
   $("kpiAge").textContent = fmt(ageMs, 0, " ms");
   $("kpiAge").className = "kpi-value " + (ageMs === null ? "" : ageMs < 150 ? "v-ok" : ageMs < 280 ? "v-warn" : "v-err");
-  $("kpiAgeSub").textContent = `Base: ${status?.base || "--"} · Plane RMS ${fmt(status?.plane_rms_mm, 2, " mm")}`;
+  const feedbackSource = { rgb_flow: "RGB 光流", rgbd: "RGB-D" }[servo?.position_source];
+  $("kpiAgeSub").textContent = `${feedbackSource ? feedbackSource + " · " : ""}Base: ${status?.base || "--"} · Plane RMS ${fmt(status?.plane_rms_mm, 2, " mm")}`;
 
   if (hasServo && servo) {
     const xz = servo.tcp_xz_drift_mm;

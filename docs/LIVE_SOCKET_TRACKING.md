@@ -111,6 +111,10 @@ ROS_DOMAIN_ID=0 ROS_LOCALHOST_ONLY=0 /usr/bin/python3 -m tasks.socket_tracking \
 
 固定末端 X、Z 和姿态，锁定初始相对 Y 偏置以保持观察距离，只沿基座 Y 跟随。控制律采用插座速度前馈 + Y 向位置误差比例反馈，并通过连续 `ServoP` 更新目标；观测过期或目标丢失时按 `--y-stop-decel-mm-s2` 平滑减速停住，同时记录插座俯仰（pitch）与偏航（yaw）暂不介入姿态控制。
 
+阶段 3 默认在两次 RGB-D 确认之间用 RGB 光流跟踪当前插座面板内的特征，按图像曝光时的手眼变换和腕部位姿换算为基座 Y。光流只更新位置反馈，速度前馈仍取 RGB-D 的基座系测速。每个光流样本最多使用 120 ms，每次 RGB-D 锚定最多桥接 240 ms。短时深度无效时，只有同一面板仍匹配光流且样本新鲜才续跟。基座身份不匹配、目标丢失或超出时限后，仍由 RGB-D 连续三帧确认原插座才能恢复跟随。
+
+网页的「观测延迟」会显示当前使用 RGB 光流还是 RGB-D。日志中查看 `servo_log.jsonl` 的 `position_source` 和 `summary.json` 的 `position_source_counts`。启动时可加 `--no-rgb-fast-feedback` 回到原先的 RGB-D 单路反馈。
+
 **先做 Dry-Run 预览**（不下发任何机械臂运动指令，完整记录控制输出、限幅与方向）：
 
 ```bash
@@ -134,7 +138,8 @@ ROS_DOMAIN_ID=0 ROS_LOCALHOST_ONLY=0 /usr/bin/python3 -m tasks.socket_tracking \
 安全护栏：
 - 仅在机械臂处于使能空闲（mode 5）且无外部任务占用时启动；结束或按 Ctrl+C 时自动减速/调用 `Stop`。
 - 末端被严格限制在初始 `X/Z ± 6 mm`、姿态 `± 1.5°` 与初始 `Y ± --y-limit-mm` 安全走廊内。
-- 若目标遮挡/丢失或观测年龄超过 `--y-max-obs-age-s`（默认 0.35 s），速度按 `--y-stop-decel-mm-s2` 平滑归零并保持静止，目标重新稳定可见后平滑恢复跟随。
+- 若遮挡、候选不唯一或观测过期，速度按 `--y-stop-decel-mm-s2` 平滑归零。动态跟随使用首次锁定的插座作为身份参考，`--side` 用于首次选择。
+- 用最后可信的基座系位姿和 Y 向速度短时预测，检查候选的 Y 位移、X/Z 偏差、姿态和速度连续性。候选唯一且连续至少 3 帧通过，并且控制器进入保持状态后，才恢复跟随。超过最后可信观测后 0.65 秒的身份确认窗口，保持停止，由操作员结束本次跟随并重新选择目标。逐帧日志的 `identity` 记录拒绝原因、确认帧数和 Y 预测值。
 - 报告 `summary.json` 输出 Y 跟踪误差（`y_error_mm`）、前馈/反馈分量、减速停住次数、固定轴检查（`fixed_axes_check`）和全程记录的插座 `pitch_deg` / `yaw_deg`。
 
 ## 实时追踪 Web UI 控制台（真机一键启停 + PULSA 7 真实 CAD 3D 仿真 + 日志回放）

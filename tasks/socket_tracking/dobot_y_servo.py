@@ -12,6 +12,8 @@ from rclpy.qos import DurabilityPolicy, QoSProfile
 from scipy.spatial.transform import Rotation
 
 from algorithms.control.y_follow import SingleAxisYFollower, YFollowerConfig
+from algorithms.vision.socket_identity import BaseSocketIdentity
+from algorithms.vision.socket_rgb_flow import ANCHOR_MAX_AGE_S, RGB_MAX_AGE_S
 from .dobot_feedback import pose_difference
 from .dobot_sweep import MAX_ARM_AGE_S, STOP_SERVICE, TASK_TOPICS
 from .moving_validation import _signed_summary, _summary, relative_rpy_deg
@@ -121,6 +123,9 @@ class DobotYServo:
         self.error = None
         self.closed = False
 
+        self.identity = BaseSocketIdentity()
+        self.rgb_flow = None
+        self.bridging_depth = False
         self.baseline_window = []
         self.baseline = None
         self.start_tcp = None
@@ -130,6 +135,7 @@ class DobotYServo:
         self.latest_rpy_deg = (None, None, None)
 
         self.obs_states = Counter()
+        self.identity_counts = Counter()
         self.mode_counts = Counter()
         self.servo_rows = []
         self.obs_rows = []
@@ -208,6 +214,17 @@ class DobotYServo:
             and theta <= np.deg2rad(CORRIDOR_ORI_DEG)
         )
 
+    def observe_rgb(self, sample):
+        if self.state != "active" or self.identity.lost:
+            return
+        if sample is None:
+            self.follower.rgb_position = None
+            return
+        self.follower.update_rgb_feedback(
+            sample.stamp_s, sample.y_m, sample.anchor_s,
+            min(sample.stamp_s + RGB_MAX_AGE_S, sample.anchor_s + ANCHOR_MAX_AGE_S),
+        )
+
     def observe(self, status, now=None):
         if self.finished:
             return
@@ -228,6 +245,10 @@ class DobotYServo:
         else:
             record["phase"] = self.state
             self.obs_states[status["state"]] += 1
+            identity = status.get("identity")
+            if identity is not None:
+                self.identity_counts[identity["reason"]] += 1
+            self.bridging_depth = status["state"] == "rgbd_unavailable_flow"
             if usable:
                 base_pos, base_rot = self.baseline
                 pos = np.asarray(record["position_base_m"], dtype=float)
@@ -243,9 +264,9 @@ class DobotYServo:
                     vel = record.get("velocity_base_m_s")
                     vy = float(vel[1]) if vel is not None else None
                     self.follower.update_observation(record["capture_time_s"], float(pos[1]), vy)
-            elif status["state"] in ("identity_lost_reset_required", "no_fresh_rgbd_pair"):
-                if self.follower is not None:
-                    self.follower.mark_target_lost()
+            elif self.follower is not None and not self.bridging_depth:
+                self.follower.mark_target_lost()
+                self.rgb_flow = None
 
         self.obs_file.write(json.dumps(record, ensure_ascii=False, allow_nan=False) + "\n")
 
@@ -386,6 +407,12 @@ class DobotYServo:
             self._event("Duration reached; decelerating smoothly to stop.")
 
         now_ros = self.feedback.now()
+        if self.bridging_depth and not self.follower.has_fresh_rgb(now_ros):
+            self.bridging_depth = False
+            self.identity.miss()
+            self.follower.mark_target_lost()
+            self.rgb_flow = None
+            self._event("RGB-D depth unavailable and RGB feedback expired or was rejected.")
         tcp_y = float(tcp_pose[1, 3])
         out = self.follower.step(now_ros, dt, tcp_y)
 
@@ -443,6 +470,7 @@ class DobotYServo:
             "v_ff_mm_s": out.v_ff_m_s * 1000.0,
             "v_fb_mm_s": out.v_fb_m_s * 1000.0,
             "obs_age_s": out.obs_age_s,
+            "position_source": out.position_source,
             "clamped_limit": out.clamped_limit,
             "servo_sent": servo_sent,
             "servo_skipped_busy": skipped_busy,
@@ -577,8 +605,10 @@ class DobotYServo:
             "dobot_feedback": diagnostics,
             "baseline_frames": len(self.baseline_window) if self.baseline else 0,
             "observation_status_counts": dict(self.obs_states),
+            "identity_counts": dict(self.identity_counts),
             "servo_ticks": len(self.servo_rows),
             "mode_counts": dict(self.mode_counts),
+            "position_source_counts": dict(Counter(r["position_source"] for r in tracking_rows)),
             "stop_decel_events": self.stop_decel_events,
             "workspace_limit_hits": self.workspace_limit_hits,
             "servo_io": {

@@ -28,6 +28,7 @@ from std_srvs.srv import Trigger
 from tf2_ros import Buffer, TransformException, TransformListener
 
 from algorithms.vision.socket_pose import PanelLock, PoseHistory, RegisteredDepth, detect_panels
+from algorithms.vision.socket_rgb_flow import RGB_MAX_AGE_S, SocketRGBFlow
 from interfaces.frames import quaternion_xyzw_of, transform
 
 from .dashboard import DashboardHub, DashboardServer
@@ -114,6 +115,7 @@ class SocketTracker(Node):
         self.registration = None
         self.registration_key = None
         self.pending = None
+        self.pending_rgb = None
         self.last_capture = 0.0
         self.pair_count = 0
         self.replaced_pairs = 0
@@ -173,6 +175,9 @@ class SocketTracker(Node):
         self.depth = message_filters.Subscriber(self, Image, depth, qos_profile=qos_profile_sensor_data)
         self.matcher = message_filters.ApproximateTimeSynchronizer([self.color, self.depth], 12, args.sync_slop)
         self.matcher.registerCallback(self._on_pair)
+        if args.rgb_fast_feedback:
+            self.color.registerCallback(self._on_rgb)
+            self.create_timer(0.01, self._tick_rgb)
         self.poses = {
             frame: self.create_publisher(PoseStamped, f"~/pose_{frame}", 5) for frame in self.histories
         }
@@ -243,6 +248,7 @@ class SocketTracker(Node):
                 "velocity_window_s": args.velocity_window, "baseline_duration_s": args.baseline_seconds,
                 "follow_duration_s": args.follow_y_seconds,
                 "execute_y_servo": args.execute_y_servo,
+                "rgb_fast_feedback": args.rgb_fast_feedback,
                 "y_limit_mm": args.y_limit_mm,
                 "y_kp_s": args.y_kp,
                 "y_ff_gain": args.y_ff_gain,
@@ -288,6 +294,12 @@ class SocketTracker(Node):
             or self.y_servo is not None
             or self.ui_hub is not None
         )
+
+    @property
+    def _servo_identity(self):
+        if self.y_servo is not None and not self.y_servo.finished:
+            return self.y_servo.identity
+        return None
 
     def real_status(self):
         mode = None
@@ -335,6 +347,9 @@ class SocketTracker(Node):
         return self._run_on_ros_thread(self._reset_lock_on_thread)
 
     def _reset_lock_on_thread(self):
+        if self._servo_identity is not None:
+            return {"ok": False, "error": "请先停止本次跟随，再重置目标锁并重新选择插座。",
+                    "real": self.real_status()}
         self.lock.reset()
         for history in self.histories.values():
             history.reset()
@@ -389,6 +404,7 @@ class SocketTracker(Node):
             "baseline_duration_s": baseline_s,
             "follow_duration_s": duration_s,
             "execute_y_servo": execute,
+            "rgb_fast_feedback": self.args.rgb_fast_feedback,
             "launched_from_ui": True,
             "y_limit_mm": y_limit_mm,
             "y_kp_s": y_kp,
@@ -604,9 +620,59 @@ class SocketTracker(Node):
             )
             self.registration_key = key
             self.lock.reset()
+            if self._servo_identity is not None:
+                self._servo_identity.miss()
             for history in self.histories.values():
                 history.reset()
         return self.registration, "ready"
+
+    @property
+    def _active_flow(self):
+        servo = self.y_servo
+        if servo is not None and servo.state == "active" and not servo.identity.lost:
+            return servo.rgb_flow
+        return None
+
+    def _on_rgb(self, color):
+        if self._active_flow is not None:
+            self.pending_rgb = color
+
+    def _update_rgb(self, rgb, stamp, base):
+        flow = self._active_flow
+        if flow is None or flow.anchor_s is None or stamp <= flow.last_stamp_s:
+            return None
+        try:
+            sample = flow.update(rgb, stamp, base)
+        except (ValueError, cv2.error) as error:
+            self.get_logger().warning(f"RGB flow rejected: {error}", throttle_duration_sec=2.0)
+            self.y_servo.rgb_flow = None
+            sample = None
+        self.y_servo.observe_rgb(sample)
+        return sample
+
+    def _tick_rgb(self):
+        flow, color = self._active_flow, self.pending_rgb
+        if flow is None or flow.anchor_s is None or color is None:
+            self.pending_rgb = None
+            return
+        stamp = seconds(color.header.stamp)
+        age = self.get_clock().now().nanoseconds * 1e-9 - stamp
+        if stamp <= flow.last_stamp_s or not 0 <= age <= RGB_MAX_AGE_S:
+            self.pending_rgb = None
+            return
+        base, state = self._base_from_camera(color.header)
+        if base is None and state == "waiting_for_bracketing_tcp_feedback" and self.feedback.needs_newer(stamp):
+            return
+        self.pending_rgb = None
+        if base is None:
+            self.y_servo.observe_rgb(None)
+            return
+        try:
+            rgb = self.bridge.imgmsg_to_cv2(color, "rgb8")
+        except (ValueError, cv2.error, RuntimeError) as error:
+            self.get_logger().warning(f"RGB conversion failed: {error}", throttle_duration_sec=2.0)
+            return
+        self._update_rgb(rgb, stamp, base)
 
     def _on_pair(self, color, depth):
         self.pair_count += 1
@@ -616,11 +682,10 @@ class SocketTracker(Node):
         self.pending = color, depth
 
     def _reset(self, _request, reply):
-        self.lock.reset()
-        for history in self.histories.values():
-            history.reset()
-        reply.success = True
-        reply.message = f"Will reacquire the {self.args.side} panel on the next RGB-D pair"
+        result = self._reset_lock_on_thread()
+        reply.success = result["ok"]
+        reply.message = (f"Will reacquire the {self.args.side} panel on the next RGB-D pair"
+                         if reply.success else result["error"])
         return reply
 
     def _publish_pose(self, frame, stamp, frame_id, matrix):
@@ -645,6 +710,10 @@ class SocketTracker(Node):
         return None
 
     def _publish_status(self, state, **details):
+        identity = self._servo_identity
+        if (identity is not None and state not in ("observed", "rgbd_unavailable_flow")
+                and ("identity" not in details or state == "processing_exceeded_age_limit")):
+            identity.miss()
         record = dict(state=state, side=self.args.side, rgbd_pairs=self.pair_count,
                       replaced_pairs=self.replaced_pairs, **details)
         if self.validation is not None:
@@ -685,6 +754,31 @@ class SocketTracker(Node):
         if need_ros:
             self.debug.publish(self.bridge.cv2_to_imgmsg(debug, encoding="bgr8", header=header))
 
+    def _associate_servo_panel(self, model, base, panels, depth_m, stamp, rgb):
+        identity = self._servo_identity
+        candidates = [
+            (panel, observation) for panel, observation in zip(panels, model.estimate_many(panels, depth_m))
+            if observation is not None
+        ]
+        if self.get_clock().now().nanoseconds * 1e-9 - stamp > self.args.max_age:
+            return None, None, None, None
+        if not candidates and len(panels) == 1 and self._active_flow is not None:
+            flow = self._active_flow
+            sample = self._update_rgb(rgb, stamp, base) or flow.latest
+            if (sample is not None and sample.stamp_s == stamp
+                    and np.linalg.norm(sample.pixel - panels[0].slots[-3:].mean(axis=0)) <= 9
+                    and self.y_servo.follower.has_fresh_rgb(self.y_servo.feedback.now())):
+                return panels[0], None, None, sample
+        decision = identity.associate(
+            stamp, [base @ obs.pose for _, obs in candidates],
+            arm_holding=self.y_servo.follower is None or self.y_servo.is_holding_still(),
+        )
+        if decision.index is None:
+            return None, None, decision, None
+        panel, observation = candidates[decision.index]
+        self.lock.remember_verified(panel, stamp)
+        return panel, observation, decision, None
+
     def _tick(self):
         self._drain_ui_commands()
         wall = time.monotonic()
@@ -703,6 +797,12 @@ class SocketTracker(Node):
         if stamp <= self.last_capture or not (-0.05 <= age <= self.args.max_age):
             self.pending = None
             self._publish_status("stale_or_out_of_order_pair", age_s=age, rgb_depth_delta_s=delta)
+            return
+        flow = self._active_flow
+        # Leave time for the intervening color-only frames. Reconfirm at full
+        # paired cadence whenever local flow cannot support the verified target.
+        if (flow is not None and flow.anchor_s is not None and stamp - self.last_capture < 0.075
+                and age < self.args.max_age - 0.075):
             return
         base, base_state = self._base_from_camera(color.header)
         if (
@@ -730,26 +830,25 @@ class SocketTracker(Node):
             if depth.encoding == "16UC1":
                 depth_m *= self.args.depth_scale
             panels = detect_panels(rgb)
-            chosen = self.lock.select(panels, stamp, color.width)
+            identity = self._servo_identity
+            decision = None
+            rgb_bridge = None
             reacquired = False
-            if chosen is None and base is not None:
-                predicted = self._fixed_target_pixel(base)
-                if predicted is not None:
-                    chosen = self.lock.recover_fixed_panel(panels, stamp, predicted, color.width)
-                    reacquired = chosen is not None
-            if (
-                chosen is None
-                and self.lock.lost
-                and panels
-                and self.y_servo is not None
-                and not self.y_servo.finished
-                and self.y_servo.is_holding_still()
-            ):
-                # In Stage 3 servo mode, smoothly auto-reacquire once the arm is safely stopped.
-                self.lock.reset()
+            if identity is not None and identity.initialized:
+                if base is None:
+                    chosen, observation = None, None
+                else:
+                    chosen, observation, decision, rgb_bridge = self._associate_servo_panel(
+                        model, base, panels, depth_m, stamp, rgb,
+                    )
+            else:
                 chosen = self.lock.select(panels, stamp, color.width)
-                reacquired = chosen is not None
-            observation = model.estimate(chosen, depth_m) if chosen is not None else None
+                if chosen is None and base is not None:
+                    predicted = self._fixed_target_pixel(base)
+                    if predicted is not None:
+                        chosen = self.lock.recover_fixed_panel(panels, stamp, predicted, color.width)
+                        reacquired = chosen is not None
+                observation = model.estimate(chosen, depth_m) if chosen is not None else None
         except (ValueError, cv2.error, RuntimeError) as error:
             self.get_logger().warning(f"RGB-D processing error: {error}", throttle_duration_sec=2.0)
             self._publish_status("rgbd_processing_error")
@@ -763,19 +862,31 @@ class SocketTracker(Node):
             status.update(self._tcp_validation_fields(stamp))
             if self.validation is not None:
                 status["fixed_target_reacquired"] = reacquired
-        if observation is None:
-            if self.lock.lost:
+        if decision is not None:
+            status["identity"] = decision.diagnostics()
+        if status["age_s"] > self.args.max_age:
+            state = "processing_exceeded_age_limit"
+        elif rgb_bridge is not None:
+            state = "rgbd_unavailable_flow"
+            status.update(rgb_flow_inliers=rgb_bridge.inliers, rgb_flow_residual_px=rgb_bridge.residual_px)
+        elif observation is None:
+            if decision is not None:
+                state = decision.reason
+            elif identity is not None and identity.initialized and base is None:
+                state = "identity_waiting_for_base"
+            elif self.lock.lost:
                 state = "identity_lost_reset_required"
-                for history in self.histories.values():
-                    history.reset()
             elif chosen is None:
                 state = "target_not_detected"
             else:
                 state = "panel_plane_invalid"
-        elif status["age_s"] > self.args.max_age:
-            state = "processing_exceeded_age_limit"
         else:
             state = "observed"
+        if state != "observed":
+            if state != "rgbd_unavailable_flow" and (identity is not None or self.lock.lost):
+                for history in self.histories.values():
+                    history.reset()
+        else:
             status.update(
                 center_px=chosen.center.tolist(), lower_cn3_slots_px=chosen.slots[-3:].tolist(),
                 plane_rms_m=observation.plane_rms_m, plane_depth_points=observation.depth_points,
@@ -785,6 +896,8 @@ class SocketTracker(Node):
             status["apparent_velocity_camera_m_s"] = None if camera_twist is None else camera_twist[0].tolist()
             if base is not None:
                 pose = base @ observation.pose
+                if identity is not None and not identity.initialized:
+                    identity.seed(stamp, pose)
                 status["position_base_m"] = pose[:3, 3].tolist()
                 base_twist = self._publish_pose("base", color.header.stamp, self.args.base_frame, pose)
                 status["velocity_base_m_s"] = None if base_twist is None else base_twist[0].tolist()
@@ -799,6 +912,14 @@ class SocketTracker(Node):
                 if base_twist is not None:
                     status["line_speed_m_s"] = float(base_twist[0]["xyz".index(self.args.line_axis)])
         self._publish_status(state, **status)
+        if (self.args.rgb_fast_feedback and state == "observed" and base is not None
+                and identity is not None and self.y_servo.state == "active"):
+            flow = SocketRGBFlow(model.color_K, model.color_D)
+            try:
+                flow.seed(rgb, stamp, chosen, base, pose[:3, 3])
+            except (ValueError, cv2.error) as error:
+                self.get_logger().warning(f"Could not seed RGB flow: {error}", throttle_duration_sec=2.0)
+            self.y_servo.rgb_flow = flow if flow.anchor_s is not None else None
         self._draw(rgb, color.header, panels, chosen, observation, model, state)
 
 
@@ -836,6 +957,8 @@ def main():
                         help="Stage 3: stream continuous Dobot ServoP commands along base Y")
     parser.add_argument("--y-limit-mm", type=float, default=200.0,
                         help="Stage 3: symmetric +/- Y workspace limit around start TCP (mm, up to 500)")
+    parser.add_argument("--rgb-fast-feedback", action=argparse.BooleanOptionalAction, default=True,
+                        help="Use short-lived RGB optical flow for Stage 3 Y position feedback")
     parser.add_argument("--y-kp", type=float, default=2.5,
                         help="Stage 3: proportional Y position feedback gain (1/s)")
     parser.add_argument("--y-ff-gain", type=float, default=1.0,

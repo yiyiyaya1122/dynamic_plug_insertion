@@ -1,0 +1,32 @@
+# Factory-style dual-arm electrical safety workcell with closed stadium-loop conveyor.
+physics_period_s: 0.002
+control_period_s: 0.01
+base_height_m: 0.50
+load_y_m: -0.57
+test_y_m: 0.57
+washer_x_m: 0.85
+washer_center_z_m: 0.57
+# Closed stadium-loop conveyor geometry (inspired by RWA stadium line).
+loop_straight_half_m: 2.45
+loop_radius_m: 1.45
+loop_background_washers: 9
+# Test shuttles positioned cleanly in front of washer & conveyor (>= 35 mm gap, zero clipping).
+test_socket_x_m: [0.29, 0.39]
+test_socket_z_m: 0.68
+# Overhead circulating sockets riding around the full closed stadium loop.
+upper_socket_x_m: 0.48
+upper_socket_z_m: 1.15
+upper_socket_count: 44
+upper_socket_pitch_m: 0.43
+upper_speed_m_s: 0.082
+transfer_time_s: 3.8
+probe_hold_s: 0.65
+joint_rate_limit_rad_s: 1.5
+arms:
+  r1:
+    model: flexiv_rizon4
+    mount_xyz_m: [-0.22, -0.57, 0.55]
+  r2:
+    model: dobot_pulsa7
+    mount_xyz_m: [-0.38, 0.57, 0.59]
+    seed_rad: [-0.61, -0.26, 2.36, -0.87, -0.79, 2.27]

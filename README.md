@@ -256,3 +256,7 @@ MUJOCO_GL=egl python -m tasks.dynamic_insertion --demo fast-moving --scene stati
 ### 观测闭环与力觉模式
 
 使用 `--force-sensor-mode compensated_ft_sensor` 运行 MuJoCo 六维传感器闭环。默认 `ideal_contact` 保留既有对照试验。运行记录同时保存在线判定、离线逐脚评分、传感器时间戳和力觉通道。配置、验证数据和后续计划见 [仿真可信度](docs/SIMULATION_CREDIBILITY.md)。
+
+### 实机 D405 插座跟踪
+
+腕部相机节点可发布五孔组合面板下方三孔的 6D 位姿、速度和跟踪状态。启动、调试以及基座系测速配置见 [实机 D405 插座跟踪](docs/LIVE_SOCKET_TRACKING.md)。

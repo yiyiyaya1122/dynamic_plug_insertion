@@ -1,0 +1,1553 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PULSA 7 + D405 · 真机动态追踪与 3D CAD 仿真监控台</title>
+<style>
+  :root {
+    --bg: #0a0f16;
+    --panel: #111923;
+    --panel-2: #172230;
+    --border: #243347;
+    --text: #e6edf5;
+    --muted: #8ea2b8;
+    --green: #22d37a;
+    --cyan: #38bdf8;
+    --amber: #f59e0b;
+    --red: #f43f5e;
+    --violet: #a78bfa;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Noto Sans CJK SC", sans-serif;
+    font-size: 13px;
+    line-height: 1.4;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; padding: 9px 16px;
+    background: var(--panel); border-bottom: 1px solid var(--border); flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--muted); box-shadow: 0 0 8px rgba(142,162,184,0.4);
+  }
+  .dot.live { background: var(--green); box-shadow: 0 0 10px var(--green); }
+  .dot.warn { background: var(--amber); box-shadow: 0 0 10px var(--amber); }
+  .dot.err  { background: var(--red);   box-shadow: 0 0 10px var(--red); }
+  h1 { font-size: 15px; font-weight: 600; letter-spacing: 0.2px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 2px 9px; border-radius: 999px;
+    font-size: 11px; font-weight: 600; letter-spacing: 0.35px;
+    background: var(--panel-2); border: 1px solid var(--border); color: var(--muted);
+    text-transform: uppercase; white-space: nowrap;
+  }
+  .pill.ok   { color: var(--green); border-color: rgba(34,211,122,0.45); background: rgba(34,211,122,0.12); }
+  .pill.warn { color: var(--amber); border-color: rgba(245,158,11,0.45); background: rgba(245,158,11,0.12); }
+  .pill.err  { color: var(--red);   border-color: rgba(244,63,94,0.45);  background: rgba(244,63,94,0.12); }
+  .pill.info { color: var(--cyan);  border-color: rgba(56,189,248,0.45); background: rgba(56,189,248,0.12); }
+  .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  select, button {
+    background: var(--panel-2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 6px;
+    padding: 5px 10px; font-size: 12px; cursor: pointer; outline: none;
+    transition: border-color 0.15s, background 0.15s, opacity 0.15s;
+  }
+  select:hover, button:hover:not(:disabled) { border-color: var(--cyan); }
+  button:disabled { opacity: 0.42; cursor: not-allowed; }
+  button.real-go {
+    background: linear-gradient(135deg, #059669, #10b981);
+    border-color: #10b981; color: #03150e; font-weight: 700;
+  }
+  button.sim-go {
+    background: linear-gradient(135deg, #0284c7, #38bdf8);
+    border-color: #38bdf8; color: #04131e; font-weight: 700;
+  }
+  button.estop {
+    background: linear-gradient(135deg, #be123c, #f43f5e);
+    border-color: #fb7185; color: #fff; font-weight: 700;
+  }
+  button.danger {
+    background: rgba(244,63,94,0.18); border-color: var(--red); color: #fda4af; font-weight: 600;
+  }
+  button.warn-btn {
+    background: rgba(245,158,11,0.16); border-color: var(--amber); color: #fcd34d; font-weight: 600;
+  }
+  button.active { background: rgba(56,189,248,0.2); border-color: var(--cyan); color: var(--cyan); }
+  button.mini { padding: 3px 8px; font-size: 11px; }
+
+  .ctrl-deck {
+    display: flex; flex-direction: column;
+    border-bottom: 1px solid var(--border);
+  }
+  .ctrl-row {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 7px 16px;
+    background: rgba(17, 25, 35, 0.96);
+    border-bottom: 1px solid rgba(36, 51, 71, 0.55);
+  }
+  .ctrl-row.real-row {
+    background: linear-gradient(90deg, rgba(8, 34, 26, 0.72), rgba(17, 25, 35, 0.96));
+  }
+  .ctrl-row.sim-row {
+    background: linear-gradient(90deg, rgba(10, 27, 44, 0.72), rgba(17, 25, 35, 0.96));
+    border-bottom: none;
+  }
+  .row-tag {
+    font-size: 11px; font-weight: 700; letter-spacing: 0.4px;
+    padding: 2px 8px; border-radius: 5px; white-space: nowrap;
+  }
+  .row-tag.real { background: rgba(16,185,129,0.2); color: #34d399; border: 1px solid rgba(16,185,129,0.4); }
+  .row-tag.sim  { background: rgba(56,189,248,0.2); color: #38bdf8; border: 1px solid rgba(56,189,248,0.4); }
+  .grp {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding-right: 10px; border-right: 1px solid rgba(36,51,71,0.75);
+  }
+  .grp:last-child { border-right: none; padding-right: 0; }
+  .lbl { font-size: 11px; color: var(--muted); white-space: nowrap; }
+  .val { font-size: 11px; color: var(--cyan); font-variant-numeric: tabular-nums; min-width: 40px; font-weight: 600; }
+  input[type="range"] { accent-color: var(--cyan); cursor: pointer; width: 78px; }
+  #manualYSlider { width: 116px; accent-color: var(--green); }
+  .msg-banner {
+    display: none; padding: 6px 16px; font-size: 12px;
+    background: rgba(244,63,94,0.14); border-bottom: 1px solid rgba(244,63,94,0.45); color: #fecdd3;
+  }
+  .msg-banner.info {
+    background: rgba(56,189,248,0.12); border-bottom-color: rgba(56,189,248,0.4); color: #bae6fd;
+  }
+  .msg-banner.visible { display: block; }
+
+  main { padding: 12px 16px 16px; display: flex; flex-direction: column; gap: 12px; flex: 1; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(6, minmax(145px, 1fr)); gap: 10px; }
+  @media (max-width: 1180px) { .kpi-grid { grid-template-columns: repeat(3, minmax(145px, 1fr)); } }
+  @media (max-width: 680px)  { .kpi-grid { grid-template-columns: repeat(2, minmax(135px, 1fr)); } }
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px 12px;
+  }
+  .kpi-label {
+    font-size: 11px; color: var(--muted);
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 3px;
+  }
+  .kpi-value { font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.3px; }
+  .kpi-sub { margin-top: 2px; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .v-ok { color: var(--green); } .v-warn { color: var(--amber); } .v-err { color: var(--red); } .v-cyan { color: var(--cyan); }
+
+  .workspace { display: grid; grid-template-columns: 580px 1fr; gap: 12px; flex: 1; }
+  @media (max-width: 1220px) { .workspace { grid-template-columns: 1fr; } }
+  .left-col, .right-col { display: flex; flex-direction: column; gap: 12px; }
+  .card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 7px; gap: 8px; flex-wrap: wrap; }
+  .card-title { font-size: 12px; font-weight: 600; color: #c8d6e5; display: flex; align-items: center; gap: 8px; }
+  .legend { display: flex; align-items: center; gap: 10px; font-size: 11px; color: var(--muted); flex-wrap: wrap; }
+  .legend-item { display: inline-flex; align-items: center; gap: 4px; }
+  .swatch { width: 10px; height: 3px; border-radius: 2px; display: inline-block; }
+  .swatch.dashed { border-top: 2px dashed var(--cyan); height: 0; background: none; }
+
+  .canvas-wrap { position: relative; width: 100%; height: 175px; }
+  .canvas-wrap.sim3d { height: 390px; }
+  .canvas-wrap.rail { height: 120px; }
+  canvas {
+    width: 100%; height: 100%; display: block;
+    border-radius: 8px; background: #080d14; border: 1px solid #1b2738;
+  }
+  #scene3dCanvas { cursor: grab; }
+  #scene3dCanvas:active { cursor: grabbing; }
+  .hud3d {
+    position: absolute; left: 10px; bottom: 8px;
+    font-size: 10px; color: #b7c8da; font-family: monospace;
+    background: rgba(8,13,20,0.78); padding: 3px 8px; border-radius: 5px;
+    pointer-events: none; border: 1px solid rgba(56,189,248,0.2);
+  }
+  .hud3d-top {
+    position: absolute; left: 10px; top: 8px;
+    display: flex; gap: 6px; pointer-events: none; flex-wrap: wrap;
+  }
+
+  .sub-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 680px) { .sub-grid { grid-template-columns: 1fr; } }
+
+  .video-box {
+    position: relative; background: #06090e;
+    border: 1px solid var(--border); border-radius: 8px;
+    aspect-ratio: 4 / 3; overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .video-box img { width: 100%; height: 100%; object-fit: contain; display: none; }
+  .video-placeholder { text-align: center; color: var(--muted); padding: 14px; font-size: 11px; }
+  .video-overlay { position: absolute; top: 6px; left: 6px; display: flex; gap: 6px; }
+
+  .replay-bar {
+    display: none; align-items: center; gap: 10px; padding: 7px 12px;
+    background: var(--panel); border: 1px solid rgba(56,189,248,0.35); border-radius: 8px;
+  }
+  .replay-bar.visible { display: flex; }
+  .replay-bar input[type="range"] { flex: 1; width: auto; }
+  .summary-box {
+    font-size: 11px; color: var(--muted);
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  .summary-box b { color: var(--text); font-weight: 600; }
+  .chk { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; font-size: 11px; color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span id="connDot" class="dot"></span>
+    <h1>PULSA 7 + D405 · 真机动态追踪 &amp; 3D CAD 仿真控制台</h1>
+    <span id="statePill" class="pill">IDLE</span>
+    <span id="modePill" class="pill info">READY</span>
+  </div>
+  <div class="controls">
+    <select id="runSelect" title="切换实时/仿真或历史运行日志">
+      <option value="__live__">● 实时控制 / 仿真视图</option>
+    </select>
+    <button id="refreshRunsBtn">刷新日志</button>
+    <select id="windowSelect" title="波形时间窗口">
+      <option value="10">10s 窗口</option>
+      <option value="20" selected>20s 窗口</option>
+      <option value="30">30s 窗口</option>
+      <option value="0">全部</option>
+    </select>
+    <button id="pauseBtn">暂停曲线</button>
+    <button id="clearBtn">清屏</button>
+  </div>
+</header>
+
+<section class="ctrl-deck">
+  <!-- Row 1: Real Robot Hardware Control -->
+  <div class="ctrl-row real-row">
+    <span class="row-tag real">真机控制 · PULSA 7</span>
+    <div class="grp">
+      <span id="realDobotBadge" class="pill">DOBOT: 检查中</span>
+      <button id="realStartBtn" class="real-go" disabled>▶ 启动真机动态追踪 (ServoP)</button>
+      <button id="realDryRunBtn" disabled title="不下发运动指令，仅验证真机视觉与控制律">Dry-Run 预演</button>
+      <button id="realStopBtn" class="warn-btn" disabled>■ 平滑停止</button>
+      <button id="realEstopBtn" class="estop" disabled>⛔ 急停 (Stop)</button>
+      <button id="realResetBtn" class="mini" disabled title="丢锁超时后重新锁定面板">↻ 重置目标锁</button>
+    </div>
+    <div class="grp">
+      <span class="lbl">时长</span>
+      <select id="realDuration">
+        <option value="30">30 s</option>
+        <option value="60" selected>60 s</option>
+        <option value="180">180 s</option>
+        <option value="0">持续直到停止</option>
+      </select>
+      <span class="lbl">Y限位</span>
+      <input id="ctrlYLimit" type="range" min="20" max="500" step="10" value="200">
+      <span id="ctrlYLimitVal" class="val">±200mm</span>
+      <span class="lbl">最大跟速</span>
+      <input id="ctrlMaxSpeed" type="range" min="15" max="100" step="5" value="80">
+      <span id="ctrlMaxSpeedVal" class="val">80mm/s</span>
+      <span class="lbl">位置死区</span>
+      <input id="ctrlDeadband" type="range" min="0" max="2.5" step="0.2" value="0.8">
+      <span id="ctrlDeadbandVal" class="val">0.8mm</span>
+    </div>
+  </div>
+
+  <!-- Row 2: Shared Gains + 3D CAD Simulation Control -->
+  <div class="ctrl-row sim-row">
+    <span class="row-tag sim">3D 仿真 · 虚拟场景</span>
+    <div class="grp">
+      <button id="simToggleBtn" class="sim-go">▶ 启动 3D 追踪仿真</button>
+      <button id="simOccludeBtn" class="warn-btn mini" title="模拟遮挡相机 1.5 秒，验证自动减速停住与恢复">✋ 遮挡 1.5s</button>
+      <button id="simHoldOccBtn" class="mini">持续遮挡</button>
+      <select id="simScenario">
+        <option value="patrol" selected>匀速往返 + 停顿</option>
+        <option value="sine">正弦连续往返</option>
+        <option value="step">阶跃换向</option>
+        <option value="manual">手动拖动插座</option>
+      </select>
+    </div>
+    <div class="grp">
+      <span class="lbl">仿真插座速</span>
+      <input id="simSpeed" type="range" min="10" max="65" step="1" value="25">
+      <span id="simSpeedVal" class="val">25mm/s</span>
+      <span class="lbl">前馈 FF</span>
+      <input id="simFF" type="range" min="0" max="1.2" step="0.1" value="1.0">
+      <span id="simFFVal" class="val">1.0</span>
+      <span class="lbl">比例 Kp</span>
+      <input id="simKp" type="range" min="0.5" max="5.0" step="0.1" value="2.5">
+      <span id="simKpVal" class="val">2.5</span>
+    </div>
+    <div class="grp">
+      <span class="lbl">手动拖动插座 Y</span>
+      <input id="manualYSlider" type="range" min="-65" max="65" step="1" value="0">
+      <span id="manualYVal" class="val">0 mm</span>
+    </div>
+  </div>
+  <div id="msgBanner" class="msg-banner"></div>
+</section>
+
+<main>
+  <div id="replayBar" class="replay-bar">
+    <button id="replayPlayBtn">播放回放</button>
+    <input id="replaySlider" type="range" min="0" max="100" value="100">
+    <span id="replayTime" style="font-variant-numeric: tabular-nums; min-width: 115px; text-align: right;">0.00 / 0.00 s</span>
+  </div>
+
+  <section class="kpi-grid">
+    <div class="card">
+      <div class="kpi-label"><span>Y 跟踪误差 (Error)</span><span>mm</span></div>
+      <div id="kpiErr" class="kpi-value">--</div>
+      <div id="kpiErrSub" class="kpi-sub">RMS -- · P95 -- · Max --</div>
+    </div>
+    <div class="card">
+      <div class="kpi-label"><span>速度前馈 / 反馈 (Y)</span><span>mm/s</span></div>
+      <div id="kpiVel" class="kpi-value v-cyan">--</div>
+      <div id="kpiVelSub" class="kpi-sub">FF -- · FB --</div>
+    </div>
+    <div class="card">
+      <div class="kpi-label"><span>观测延迟 &amp; 帧率</span><span id="kpiFps">-- Hz</span></div>
+      <div id="kpiAge" class="kpi-value">--</div>
+      <div id="kpiAgeSub" class="kpi-sub">Base: -- · Plane RMS: --</div>
+    </div>
+    <div class="card">
+      <div class="kpi-label"><span>固定轴锁死 (X/Z · Ori)</span><span>护栏 ±6mm</span></div>
+      <div id="kpiFixed" class="kpi-value">--</div>
+      <div id="kpiFixedSub" class="kpi-sub">Ori drift --° · Y span -- mm</div>
+    </div>
+    <div class="card">
+      <div class="kpi-label"><span>插座姿态监测 (仅记录)</span><span>deg</span></div>
+      <div id="kpiOri" class="kpi-value">--</div>
+      <div id="kpiOriSub" class="kpi-sub">Pitch (俯仰) / Yaw (偏航)</div>
+    </div>
+    <div class="card">
+      <div class="kpi-label"><span>ServoP 伺服 I/O</span><span id="kpiServoMode">--</span></div>
+      <div id="kpiServo" class="kpi-value">--</div>
+      <div id="kpiServoSub" class="kpi-sub">Busy -- · Err -- · Decel --</div>
+    </div>
+  </section>
+
+  <section class="workspace">
+    <div class="left-col">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">3D CAD 实时视图 · Dobot PULSA 7 + D405 腕部相机 + 移动插座</div>
+          <div style="display:flex; gap:4px;">
+            <button class="mini view-btn active" data-view="iso">等轴测</button>
+            <button class="mini view-btn" data-view="top">俯视</button>
+            <button class="mini view-btn" data-view="side">侧视</button>
+            <button class="mini view-btn" data-view="front">正对面板</button>
+          </div>
+        </div>
+        <div class="canvas-wrap sim3d">
+          <canvas id="scene3dCanvas"></canvas>
+          <div class="hud3d-top">
+            <span id="hud3dMesh" class="pill warn">加载 PULSA 7 CAD...</span>
+            <span id="hud3dMode" class="pill info">IDLE</span>
+            <span id="hud3dFov" class="pill ok">FOV LOCKED</span>
+          </div>
+          <div id="hud3dJoints" class="hud3d">拖拽旋转 · 滚轮缩放 | J1..J6: --</div>
+        </div>
+      </div>
+
+      <div class="sub-grid">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">腕部 D405 相机视角</div>
+            <span id="videoBadge" class="pill">READY</span>
+          </div>
+          <div class="video-box">
+            <img id="videoStream" alt="D405 camera stream">
+            <div id="videoPlaceholder" class="video-placeholder">
+              真机接入或点击 <b>▶ 启动 3D 追踪仿真</b><br>即可显示实时相机识别画面
+            </div>
+            <div class="video-overlay">
+              <span id="pixelBadge" class="pill" style="background:rgba(11,16,23,0.78)">px: --</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="display:flex; flex-direction:column; justify-content:space-between;">
+          <div>
+            <div class="card-head">
+              <div class="card-title">基座 Y 单轴跟随轨道</div>
+              <span id="railBoundsText" style="font-size:10px; color:var(--muted);">限位 --</span>
+            </div>
+            <div class="canvas-wrap rail">
+              <canvas id="railCanvas"></canvas>
+            </div>
+          </div>
+          <div style="font-size:11px; color:var(--muted); margin-top:6px; line-height:1.5;">
+            <div><span style="color:var(--cyan)">■</span> 移动插座目标 &nbsp; <span style="color:var(--green)">■</span> 机械臂 TCP</div>
+            <div><span style="color:var(--amber)">│</span> ServoP 指令 &nbsp; <span style="color:var(--red)">┆</span> 安全软限位</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="right-col">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">位置跟随曲线 · Base Y (mm)</div>
+          <div class="legend">
+            <span class="legend-item"><span class="swatch dashed"></span>期望目标 y_target</span>
+            <span class="legend-item"><span class="swatch" style="background:var(--amber)"></span>伺服指令 y_cmd</span>
+            <span class="legend-item"><span class="swatch" style="background:var(--green)"></span>机械臂实际 tcp_y</span>
+          </div>
+        </div>
+        <div class="canvas-wrap"><canvas id="posCanvas"></canvas></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">速度曲线 · 前馈 + 比例反馈 (mm/s)</div>
+          <div class="legend">
+            <span class="legend-item"><span class="swatch" style="background:var(--cyan)"></span>前馈 v_ff / 插座速度</span>
+            <span class="legend-item"><span class="swatch" style="background:var(--violet)"></span>比例反馈 v_fb</span>
+            <span class="legend-item"><span class="swatch" style="background:var(--green)"></span>输出速度 v_cmd</span>
+          </div>
+        </div>
+        <div class="canvas-wrap"><canvas id="velCanvas"></canvas></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">跟踪误差 (mm) &amp; 插座俯仰/偏航记录 (°)</div>
+          <div class="legend">
+            <span class="legend-item"><span class="swatch" style="background:var(--amber)"></span>y_error (mm)</span>
+            <label class="chk"><input type="checkbox" id="showOriChk" checked>Pitch / Yaw (°)</label>
+            <span class="legend-item"><span class="swatch" style="background:var(--cyan)"></span>pitch</span>
+            <span class="legend-item"><span class="swatch" style="background:var(--red)"></span>yaw</span>
+          </div>
+        </div>
+        <div class="canvas-wrap"><canvas id="errCanvas"></canvas></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">运行摘要 &amp; 实时统计</div>
+          <span id="summaryOutcome" class="pill">--</span>
+        </div>
+        <div class="summary-box">
+          <div>模式: <b id="sumMode">--</b></div>
+          <div>样本数: <b id="sumSamples">--</b></div>
+          <div>指令跟随差 P95: <b id="sumCmdLag">--</b></div>
+          <div>TCP Y 范围: <b id="sumTcpSpan">--</b></div>
+          <div>插座 Y 范围: <b id="sumSockSpan">--</b></div>
+          <div>减速停机次数: <b id="sumDecel">--</b></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+
+const state = {
+  source: "__live__",
+  paused: false,
+  windowSec: 20,
+  liveSnap: null,
+  replayData: null,
+  replayCursor: 1.0,
+  replayPlaying: false,
+  replayTimer: null,
+  eventSource: null,
+  simRunning: false,
+  realState: null,
+  occludeLatched: false,
+  // WebGL 3D orbit camera
+  camYaw: -0.78,
+  camPitch: 0.38,
+  camDist: 1.55,
+  dragging3d: false,
+  dragLast: [0, 0],
+  latestScene: null,
+};
+
+function fmt(v, digits = 2, suffix = "") {
+  if (v === null || v === undefined || Number.isNaN(v)) return "--";
+  return Number(v).toFixed(digits) + suffix;
+}
+
+function statsOf(arr) {
+  const vals = arr.filter(v => v !== null && v !== undefined && Number.isFinite(v)).map(Math.abs);
+  if (!vals.length) return null;
+  const sorted = [...vals].sort((a, b) => a - b);
+  const rms = Math.sqrt(vals.reduce((s, x) => s + x * x, 0) / vals.length);
+  const p95 = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))];
+  return { rms, p95, max: sorted[sorted.length - 1] };
+}
+
+function setPill(el, text, cls) {
+  el.textContent = text;
+  el.className = "pill" + (cls ? " " + cls : "");
+}
+
+function showBanner(msg, isInfo = false) {
+  const el = $("msgBanner");
+  if (!msg) { el.className = "msg-banner"; el.textContent = ""; return; }
+  el.textContent = msg;
+  el.className = "msg-banner visible" + (isInfo ? " info" : "");
+}
+
+function setupCanvas2D(canvas) {
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  const w = Math.max(100, Math.floor(rect.width));
+  const h = Math.max(80, Math.floor(rect.height));
+  if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+  }
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w, h };
+}
+
+/* ==================== Real WebGL 3D CAD Renderer (Dobot PULSA 7 STL Meshes) ==================== */
+const glRenderer = (() => {
+  const canvas = $("scene3dCanvas");
+  const gl = canvas.getContext("webgl", { antialias: true, alpha: false });
+  if (!gl) {
+    setPill($("hud3dMesh"), "WebGL 不可用", "err");
+    return { ready: false, render: () => {} };
+  }
+
+  const vs = `
+    attribute vec3 aPos;
+    attribute vec3 aNorm;
+    uniform mat4 uModel;
+    uniform mat4 uViewProj;
+    varying vec3 vWorldPos;
+    varying vec3 vNormal;
+    void main() {
+      vec4 wp = uModel * vec4(aPos, 1.0);
+      vWorldPos = wp.xyz;
+      vNormal = normalize(mat3(uModel) * aNorm);
+      gl_Position = uViewProj * wp;
+    }
+  `;
+  const fs = `
+    precision mediump float;
+    uniform vec3 uColor;
+    uniform float uOpacity;
+    uniform vec3 uEye;
+    uniform float uUnlit;
+    varying vec3 vWorldPos;
+    varying vec3 vNormal;
+    void main() {
+      if (uUnlit > 0.5) {
+        gl_FragColor = vec4(uColor, uOpacity);
+        return;
+      }
+      vec3 N = normalize(vNormal);
+      vec3 L1 = normalize(vec3(0.55, -0.45, 0.85));
+      vec3 L2 = normalize(vec3(-0.6, 0.7, 0.35));
+      vec3 V = normalize(uEye - vWorldPos);
+      float diff1 = max(dot(N, L1), 0.0);
+      float diff2 = max(dot(N, L2), 0.0);
+      float hemi = 0.5 + 0.5 * N.z;
+      vec3 H = normalize(L1 + V);
+      float spec = pow(max(dot(N, H), 0.0), 36.0) * 0.28;
+      float shade = 0.26 + 0.16 * hemi + 0.58 * diff1 + 0.22 * diff2;
+      vec3 col = uColor * shade + vec3(spec);
+      gl_FragColor = vec4(col, uOpacity);
+    }
+  `;
+
+  function compile(type, src) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    return s;
+  }
+  const prog = gl.createProgram();
+  gl.attachShader(prog, compile(gl.VERTEX_SHADER, vs));
+  gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fs));
+  gl.linkProgram(prog);
+  gl.useProgram(prog);
+
+  const aPos = gl.getAttribLocation(prog, "aPos");
+  const aNorm = gl.getAttribLocation(prog, "aNorm");
+  const uModel = gl.getUniformLocation(prog, "uModel");
+  const uViewProj = gl.getUniformLocation(prog, "uViewProj");
+  const uColor = gl.getUniformLocation(prog, "uColor");
+  const uOpacity = gl.getUniformLocation(prog, "uOpacity");
+  const uEye = gl.getUniformLocation(prog, "uEye");
+  const uUnlit = gl.getUniformLocation(prog, "uUnlit");
+
+  function makeBuffer(arr) {
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, arr, gl.STATIC_DRAW);
+    return buf;
+  }
+
+  function bindBuf(buf) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.enableVertexAttribArray(aPos);
+    gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, 24, 0);
+    gl.enableVertexAttribArray(aNorm);
+    gl.vertexAttribPointer(aNorm, 3, gl.FLOAT, false, 24, 12);
+  }
+
+  // Unit cube
+  const cubeData = [];
+  for (let axis = 0; axis < 3; axis++) {
+    for (const sign of [-1, 1]) {
+      const n = [0, 0, 0]; n[axis] = sign;
+      for (const [a, b] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]) {
+        const p = n.map(v => v * 0.5);
+        p[(axis + 1) % 3] = a * 0.5;
+        p[(axis + 2) % 3] = b * 0.5;
+        cubeData.push(...p, ...n);
+      }
+    }
+  }
+  const cubeBuf = makeBuffer(new Float32Array(cubeData));
+
+  // Unit cylinder along +Z (0..1), radius 1
+  const cylData = [];
+  const segs = 20;
+  for (let i = 0; i < segs; i++) {
+    const a = 2 * Math.PI * i / segs, b = 2 * Math.PI * (i + 1) / segs;
+    const ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b);
+    for (const [x, y, z] of [[ca,sa,0],[cb,sb,0],[cb,sb,1],[ca,sa,0],[cb,sb,1],[ca,sa,1]]) {
+      cylData.push(x, y, z, x, y, 0);
+    }
+    for (const end of [0, 1]) {
+      for (const [x, y] of [[0,0],[ca,sa],[cb,sb]]) cylData.push(x, y, end, 0, 0, end * 2 - 1);
+    }
+  }
+  const cylBuf = makeBuffer(new Float32Array(cylData));
+  const cylCount = cylData.length / 6;
+
+  // Floor grid lines buffer
+  const gridVerts = [];
+  for (let x = -0.3; x <= 1.01; x += 0.1) {
+    gridVerts.push(x, -0.45, 0, 0, 0, 1, x, 0.45, 0, 0, 0, 1);
+  }
+  for (let y = -0.4; y <= 0.41; y += 0.1) {
+    gridVerts.push(-0.3, y, 0, 0, 0, 1, 1.0, y, 0, 0, 0, 1);
+  }
+  const gridBuf = makeBuffer(new Float32Array(gridVerts));
+  const gridCount = gridVerts.length / 6;
+
+  // Dynamic geometry scratch buffer for frustum & lines
+  const dynBuf = gl.createBuffer();
+
+  // Matrix helpers (row-major 4x4 -> col-major Float32Array for GL)
+  const IDENT = [[1,0,0,0],[0,1,0,0],[0,0,1,0],[0,0,0,1]];
+  function toGL(m) {
+    return new Float32Array([
+      m[0][0], m[1][0], m[2][0], m[3][0],
+      m[0][1], m[1][1], m[2][1], m[3][1],
+      m[0][2], m[1][2], m[2][2], m[3][2],
+      m[0][3], m[1][3], m[2][3], m[3][3],
+    ]);
+  }
+  function mul4(a, b) {
+    const out = [[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0]];
+    for (let r = 0; r < 4; r++)
+      for (let c = 0; c < 4; c++)
+        out[r][c] = a[r][0]*b[0][c] + a[r][1]*b[1][c] + a[r][2]*b[2][c] + a[r][3]*b[3][c];
+    return out;
+  }
+  function trs(x, y, z, sx, sy, sz) {
+    return [[sx,0,0,x],[0,sy,0,y],[0,0,sz,z],[0,0,0,1]];
+  }
+  function boxLocal(frame, off, size) {
+    const m = [[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,1]];
+    for (let i = 0; i < 3; i++) {
+      const [rx, ry, rz, t] = frame[i];
+      m[i][0] = rx * size[0];
+      m[i][1] = ry * size[1];
+      m[i][2] = rz * size[2];
+      m[i][3] = t + rx * off[0] + ry * off[1] + rz * off[2];
+    }
+    return m;
+  }
+  function perspective(fovRad, aspect, near, far) {
+    const f = 1.0 / Math.tan(fovRad / 2);
+    const nf = 1 / (near - far);
+    return [
+      [f / aspect, 0, 0, 0],
+      [0, f, 0, 0],
+      [0, 0, (far + near) * nf, 2 * far * near * nf],
+      [0, 0, -1, 0],
+    ];
+  }
+  function lookAt(eye, tgt) {
+    const f = [tgt[0] - eye[0], tgt[1] - eye[1], tgt[2] - eye[2]];
+    const fl = Math.hypot(...f) || 1;
+    f[0] /= fl; f[1] /= fl; f[2] /= fl;
+    let r = [f[1], -f[0], 0]; // f x (0,0,1)
+    let rl = Math.hypot(...r);
+    if (rl < 1e-4) { r = [0, 1, 0]; rl = 1; }
+    r[0] /= rl; r[1] /= rl; r[2] /= rl;
+    const u = [r[1]*f[2] - r[2]*f[1], r[2]*f[0] - r[0]*f[2], r[0]*f[1] - r[1]*f[0]];
+    return [
+      [r[0], r[1], r[2], -(r[0]*eye[0] + r[1]*eye[1] + r[2]*eye[2])],
+      [u[0], u[1], u[2], -(u[0]*eye[0] + u[1]*eye[1] + u[2]*eye[2])],
+      [-f[0], -f[1], -f[2], (f[0]*eye[0] + f[1]*eye[1] + f[2]*eye[2])],
+      [0, 0, 0, 1],
+    ];
+  }
+
+  function paint(modelMat, rgb, first, count, primitive = gl.TRIANGLES, opacity = 1.0, unlit = 0.0) {
+    gl.uniformMatrix4fv(uModel, false, toGL(modelMat));
+    gl.uniform3fv(uColor, rgb);
+    gl.uniform1f(uOpacity, opacity);
+    gl.uniform1f(uUnlit, unlit);
+    gl.drawArrays(primitive, first, count);
+  }
+
+  function drawTube(a, b, r, rgb) {
+    const v = [b[0]-a[0], b[1]-a[1], b[2]-a[2]];
+    const len = Math.hypot(...v);
+    if (len < 1e-6) return;
+    const n = [v[0]/len, v[1]/len, v[2]/len];
+    const ref = Math.abs(n[2]) < 0.9 ? [0,0,1] : [0,1,0];
+    const h = [ref[1]*n[2]-ref[2]*n[1], ref[2]*n[0]-ref[0]*n[2], ref[0]*n[1]-ref[1]*n[0]];
+    const hl = Math.hypot(...h) || 1;
+    const u = [h[0]/hl, h[1]/hl, h[2]/hl];
+    const w = [n[1]*u[2]-n[2]*u[1], n[2]*u[0]-n[0]*u[2], n[0]*u[1]-n[1]*u[0]];
+    const m = [
+      [r*u[0], r*w[0], v[0], a[0]],
+      [r*u[1], r*w[1], v[1], a[1]],
+      [r*u[2], r*w[2], v[2], a[2]],
+      [0, 0, 0, 1],
+    ];
+    bindBuf(cylBuf);
+    paint(m, rgb, 0, cylCount);
+  }
+
+  let robotBuf = null;
+  let robotParts = null;
+
+  // Load real Dobot PULSA 7 CAD mesh asynchronously
+  (async () => {
+    try {
+      const [metaRes, meshRes] = await Promise.all([
+        fetch("/assets/pulsa7/parts.json"),
+        fetch("/assets/pulsa7/mesh.bin"),
+      ]);
+      if (!metaRes.ok || !meshRes.ok) throw new Error("CAD mesh fetch failed");
+      const meta = await metaRes.json();
+      const raw = await meshRes.arrayBuffer();
+      robotBuf = makeBuffer(new Float32Array(raw));
+      robotParts = meta.parts;
+      setPill($("hud3dMesh"), "PULSA 7 CAD · STL READY", "ok");
+      if (state.latestScene) render(state.latestScene);
+    } catch (e) {
+      setPill($("hud3dMesh"), "CAD 加载失败", "err");
+    }
+  })();
+
+  gl.enable(gl.DEPTH_TEST);
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  gl.clearColor(0.035, 0.055, 0.085, 1.0);
+
+  function render(scene) {
+    if (!scene) return;
+    state.latestScene = scene;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(100, canvas.clientWidth);
+    const h = Math.max(100, canvas.clientHeight);
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+    }
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.useProgram(prog);
+
+    const focus = [0.36, 0.0, 0.36];
+    const cy = Math.cos(state.camYaw), sy = Math.sin(state.camYaw);
+    const cp = Math.cos(state.camPitch), sp = Math.sin(state.camPitch);
+    const eye = [
+      focus[0] + state.camDist * cp * cy,
+      focus[1] + state.camDist * cp * sy,
+      focus[2] + state.camDist * sp,
+    ];
+    const vp = mul4(perspective(38 * Math.PI / 180, w / h, 0.05, 12.0), lookAt(eye, focus));
+    gl.uniformMatrix4fv(uViewProj, false, toGL(vp));
+    gl.uniform3fv(uEye, eye);
+
+    // 1. Floor grid + Robot mounting pedestal
+    bindBuf(gridBuf);
+    paint(IDENT, [0.16, 0.24, 0.34], 0, gridCount, gl.LINES, 0.55, 1.0);
+    bindBuf(cubeBuf);
+    paint(trs(0, 0, -0.025, 0.32, 0.32, 0.05), [0.16, 0.21, 0.27], 0, 36);
+    paint(trs(0.35, 0, -0.052, 1.25, 0.90, 0.004), [0.06, 0.09, 0.13], 0, 36);
+
+    // Base axes
+    drawTube([0, 0, 0.002], [0.15, 0, 0.002], 0.004, [0.92, 0.26, 0.26]);
+    drawTube([0, 0, 0.002], [0, 0.15, 0.002], 0.004, [0.15, 0.84, 0.46]);
+    drawTube([0, 0, 0.002], [0, 0, 0.152], 0.004, [0.23, 0.52, 0.96]);
+
+    // 2. Real Dobot PULSA 7 CAD STL Meshes (links 0..6)
+    const links = scene.links;
+    if (robotBuf && robotParts && links && links.length >= 7) {
+      bindBuf(robotBuf);
+      for (const [linkIdx, first, count, isCover] of robotParts) {
+        const mat = links[linkIdx];
+        if (!mat) continue;
+        const rgb = isCover ? [0.92, 0.94, 0.97] : [0.32, 0.37, 0.43];
+        paint(mat, rgb, first, count);
+      }
+    }
+
+    // 3. Wrist flange adapter + Intel RealSense D405 camera assembly
+    const fl = scene.flange_xyz;
+    const cam = scene.cam_xyz;
+    if (fl && cam) {
+      // Flange collar + camera mount bracket
+      if (links && links[7]) {
+        bindBuf(cubeBuf);
+        paint(boxLocal(links[7], [0, 0, 0.014], [0.055, 0.055, 0.028]), [0.24, 0.28, 0.33], 0, 36);
+      }
+      drawTube(fl, cam, 0.008, [0.42, 0.48, 0.56]);
+      // D405 aluminum body + front glass + dual lenses
+      bindBuf(cubeBuf);
+      paint(trs(cam[0], cam[1], cam[2], 0.026, 0.046, 0.042), [0.58, 0.65, 0.73], 0, 36);
+      paint(trs(cam[0] + 0.0135, cam[1], cam[2], 0.004, 0.040, 0.034), [0.08, 0.11, 0.16], 0, 36);
+      drawTube([cam[0] + 0.014, cam[1] - 0.010, cam[2]], [cam[0] + 0.018, cam[1] - 0.010, cam[2]], 0.0055, [0.22, 0.74, 0.97]);
+      drawTube([cam[0] + 0.014, cam[1] + 0.010, cam[2]], [cam[0] + 0.018, cam[1] + 0.010, cam[2]], 0.0055, [0.22, 0.74, 0.97]);
+    }
+
+    // 4. Fixed-X/Z TCP Y-guide bar & soft-limit red posts
+    const tx = scene.tcp_x_m ?? 0.45, tz = scene.tcp_z_m ?? 0.40;
+    const yb = scene.y_bounds_m || [-0.05, 0.05];
+    drawTube([tx, yb[0], tz], [tx, yb[1], tz], 0.0025, [0.15, 0.80, 0.48]);
+    drawTube([tx, yb[0], tz - 0.04], [tx, yb[0], tz + 0.04], 0.0035, [0.95, 0.25, 0.37]);
+    drawTube([tx, yb[1], tz - 0.04], [tx, yb[1], tz + 0.04], 0.0035, [0.95, 0.25, 0.37]);
+    if (scene.y_cmd_m !== null && scene.y_cmd_m !== undefined) {
+      bindBuf(cubeBuf);
+      paint(trs(tx, scene.y_cmd_m, tz, 0.012, 0.012, 0.012), [0.96, 0.62, 0.05], 0, 36);
+    }
+
+    // 5. Industrial Linear Rail & Moving 5-Hole Wall Socket Panel
+    const sxyz = scene.socket_xyz;
+    if (sxyz) {
+      const sx = sxyz[0], sy = sxyz[1], sz = sxyz[2];
+      // Support pillar + linear guide rail
+      bindBuf(cubeBuf);
+      paint(trs(sx + 0.045, 0, sz * 0.5, 0.045, 0.055, sz), [0.18, 0.24, 0.31], 0, 36);
+      paint(trs(sx + 0.032, 0, sz, 0.026, 0.38, 0.036), [0.30, 0.37, 0.45], 0, 36);
+      // Moving carriage + dark outlet housing + white 86x86 faceplate
+      paint(trs(sx + 0.016, sy, sz, 0.024, 0.094, 0.094), [0.15, 0.19, 0.25], 0, 36);
+      paint(trs(sx + 0.002, sy, sz, 0.008, 0.086, 0.086), [0.95, 0.96, 0.97], 0, 36);
+      // 5 dark plug slots on the white face
+      for (const sl of (scene.socket_slots_xyz || [])) {
+        paint(trs(sl[0] - 0.003, sl[1], sl[2], 0.004, 0.005, 0.010), [0.10, 0.12, 0.16], 0, 36);
+      }
+      // Socket velocity indicator arrow
+      const vy = scene.socket_vy_m_s || 0;
+      if (Math.abs(vy) > 0.003) {
+        const len = Math.sign(vy) * Math.min(0.11, Math.abs(vy) * 1.4);
+        drawTube([sx, sy, sz + 0.062], [sx, sy + len, sz + 0.062], 0.0045, [0.22, 0.74, 0.97]);
+      }
+    }
+
+    // 6. Translucent 3D Camera FOV Frustum (drawn last with depthMask=false)
+    const fr = scene.frustum_xyz;
+    if (cam && fr && fr.length === 4) {
+      const isLost = scene.occluded || !scene.in_fov || scene.mode === "holding";
+      const isDecel = scene.mode === "decelerating";
+      const fCol = isLost ? [0.96, 0.25, 0.37] : (isDecel ? [0.96, 0.62, 0.05] : [0.22, 0.74, 0.97]);
+      const triVerts = [];
+      const addTri = (a, b, c) => { triVerts.push(...a,0,0,1, ...b,0,0,1, ...c,0,0,1); };
+      addTri(cam, fr[0], fr[1]);
+      addTri(cam, fr[1], fr[2]);
+      addTri(cam, fr[2], fr[3]);
+      addTri(cam, fr[3], fr[0]);
+      gl.depthMask(false);
+      gl.bindBuffer(gl.ARRAY_BUFFER, dynBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(triVerts), gl.DYNAMIC_DRAW);
+      bindBuf(dynBuf);
+      paint(IDENT, fCol, 0, triVerts.length / 6, gl.TRIANGLES, 0.13, 1.0);
+
+      const edgeVerts = [];
+      const addEdge = (a, b) => { edgeVerts.push(...a,0,0,1, ...b,0,0,1); };
+      for (let i = 0; i < 4; i++) {
+        addEdge(cam, fr[i]);
+        addEdge(fr[i], fr[(i + 1) % 4]);
+      }
+      if (sxyz) addEdge(cam, [sxyz[0], cam[1], cam[2]]);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(edgeVerts), gl.DYNAMIC_DRAW);
+      paint(IDENT, fCol, 0, edgeVerts.length / 6, gl.LINES, 0.65, 1.0);
+      gl.depthMask(true);
+    }
+
+    // Update 3D HUD badges
+    setPill($("hud3dMode"), `MODE · ${String(scene.mode || "idle").toUpperCase()}`,
+      scene.mode === "tracking" ? "ok" : (scene.mode === "decelerating" ? "warn" : "info"));
+    setPill($("hud3dFov"),
+      scene.occluded ? "OCCLUDED" : (scene.in_fov ? "FOV LOCKED" : "OUT OF FOV"),
+      (scene.in_fov && !scene.occluded) ? "ok" : "err");
+    if (scene.q_deg) {
+      $("hud3dJoints").textContent =
+        `拖拽旋转·滚轮缩放 | J1:${scene.q_deg[0]}° J2:${scene.q_deg[1]}° J3:${scene.q_deg[2]}° J4:${scene.q_deg[3]}° J5:${scene.q_deg[4]}° J6:${scene.q_deg[5]}°`;
+    }
+  }
+
+  return { ready: true, render };
+})();
+
+/* ==================== 2D Charts & 1D Rail ==================== */
+function drawChart(canvas, seriesList, opts = {}) {
+  const { ctx, w, h } = setupCanvas2D(canvas);
+  ctx.clearRect(0, 0, w, h);
+  const pad = { l: 48, r: opts.rightAxis ? 44 : 14, t: 10, b: 22 };
+  const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+
+  let tMin = Infinity, tMax = -Infinity;
+  for (const s of seriesList) for (const pt of s.data) {
+    if (pt.t < tMin) tMin = pt.t;
+    if (pt.t > tMax) tMax = pt.t;
+  }
+  if (!Number.isFinite(tMin) || !Number.isFinite(tMax)) {
+    ctx.fillStyle = "#5b6f87"; ctx.font = "12px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("点击上方「启动真机动态追踪」或「启动 3D 追踪仿真」查看实时波形...", w / 2, h / 2);
+    return;
+  }
+  if (state.windowSec > 0 && tMax - tMin > state.windowSec) tMin = tMax - state.windowSec;
+  if (tMax - tMin < 0.5) tMax = tMin + 0.5;
+
+  function calcYRange(axis) {
+    let lo = Infinity, hi = -Infinity;
+    for (const s of seriesList) {
+      if ((s.axis || "left") !== axis) continue;
+      for (const pt of s.data) {
+        if (pt.t < tMin || pt.t > tMax || pt.v === null || pt.v === undefined || !Number.isFinite(pt.v)) continue;
+        if (pt.v < lo) lo = pt.v;
+        if (pt.v > hi) hi = pt.v;
+      }
+    }
+    if (!Number.isFinite(lo)) { lo = -1; hi = 1; }
+    if (opts.includeZero && axis === "left") { lo = Math.min(lo, 0); hi = Math.max(hi, 0); }
+    const span = Math.max(opts.minSpan || 2, hi - lo);
+    return [lo - span * 0.14, hi + span * 0.14];
+  }
+  const [yLo, yHi] = calcYRange("left");
+  const [rLo, rHi] = opts.rightAxis ? calcYRange("right") : [-5, 5];
+  const xOf = t => pad.l + ((t - tMin) / (tMax - tMin)) * pw;
+  const yOf = (v, axis) => {
+    const [a, b] = axis === "right" ? [rLo, rHi] : [yLo, yHi];
+    return pad.t + (1 - (v - a) / (b - a)) * ph;
+  };
+
+  ctx.strokeStyle = "#1b2738"; ctx.lineWidth = 1; ctx.font = "10px monospace"; ctx.fillStyle = "#7a90a8";
+  for (let i = 0; i <= 4; i++) {
+    const frac = i / 4, y = pad.t + frac * ph;
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + pw, y); ctx.stroke();
+    ctx.textAlign = "right";
+    ctx.fillText((yHi - frac * (yHi - yLo)).toFixed(Math.abs(yHi - yLo) < 6 ? 1 : 0), pad.l - 6, y + 3);
+    if (opts.rightAxis) {
+      ctx.textAlign = "left";
+      ctx.fillText((rHi - frac * (rHi - rLo)).toFixed(1) + "°", pad.l + pw + 5, y + 3);
+    }
+  }
+  for (let i = 0; i <= 5; i++) {
+    const frac = i / 5, x = pad.l + frac * pw;
+    ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, pad.t + ph); ctx.stroke();
+    ctx.textAlign = "center";
+    ctx.fillText((tMin + frac * (tMax - tMin)).toFixed(1) + "s", x, h - 6);
+  }
+  if (yLo < 0 && yHi > 0) {
+    const zy = yOf(0, "left");
+    ctx.strokeStyle = "rgba(142,162,184,0.35)"; ctx.setLineDash([3, 3]);
+    ctx.beginPath(); ctx.moveTo(pad.l, zy); ctx.lineTo(pad.l + pw, zy); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  if (opts.bounds) {
+    ctx.strokeStyle = "rgba(244,63,94,0.5)"; ctx.setLineDash([5, 4]);
+    for (const b of opts.bounds) {
+      if (b >= yLo && b <= yHi) {
+        const by = yOf(b, "left");
+        ctx.beginPath(); ctx.moveTo(pad.l, by); ctx.lineTo(pad.l + pw, by); ctx.stroke();
+      }
+    }
+    ctx.setLineDash([]);
+  }
+  ctx.save();
+  ctx.beginPath(); ctx.rect(pad.l, pad.t, pw, ph); ctx.clip();
+  for (const s of seriesList) {
+    ctx.strokeStyle = s.color; ctx.lineWidth = s.width || 1.8; ctx.setLineDash(s.dash || []);
+    ctx.beginPath();
+    let started = false;
+    for (const pt of s.data) {
+      if (pt.t < tMin - 0.5 || pt.t > tMax + 0.5) continue;
+      if (pt.v === null || pt.v === undefined || !Number.isFinite(pt.v)) { started = false; continue; }
+      const x = xOf(pt.t), y = yOf(pt.v, s.axis || "left");
+      if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  ctx.restore();
+}
+
+function drawRail(canvas, info) {
+  const { ctx, w, h } = setupCanvas2D(canvas);
+  ctx.clearRect(0, 0, w, h);
+  const padX = 18, railW = w - padX * 2;
+  const bounds = info.bounds || [-40, 40];
+  let lo = bounds[0], hi = bounds[1];
+  const pts = [info.tcpY, info.cmdY, info.tgtY].filter(Number.isFinite);
+  if (pts.length) { lo = Math.min(lo, ...pts) - 5; hi = Math.max(hi, ...pts) + 5; }
+  if (hi - lo < 20) { const c = (lo + hi) / 2; lo = c - 15; hi = c + 15; }
+  const xOf = v => padX + ((v - lo) / (hi - lo)) * railW;
+
+  const sLo = xOf(bounds[0]), sHi = xOf(bounds[1]);
+  ctx.fillStyle = "rgba(34,211,122,0.07)";
+  ctx.fillRect(sLo, 14, sHi - sLo, h - 34);
+  ctx.strokeStyle = "rgba(244,63,94,0.65)"; ctx.setLineDash([4, 3]);
+  ctx.beginPath(); ctx.moveTo(sLo, 12); ctx.lineTo(sLo, h - 18); ctx.moveTo(sHi, 12); ctx.lineTo(sHi, h - 18); ctx.stroke();
+  ctx.setLineDash([]);
+
+  const sockY = 36, tcpLineY = 76;
+  ctx.strokeStyle = "#243245"; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(padX, sockY); ctx.lineTo(w - padX, sockY); ctx.moveTo(padX, tcpLineY); ctx.lineTo(w - padX, tcpLineY); ctx.stroke();
+
+  if (Number.isFinite(info.tgtY)) {
+    const tx = xOf(info.tgtY);
+    ctx.fillStyle = "rgba(56,189,248,0.28)"; ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2;
+    ctx.fillRect(tx - 15, sockY - 9, 30, 18); ctx.strokeRect(tx - 15, sockY - 9, 30, 18);
+    ctx.fillStyle = "#38bdf8"; ctx.textAlign = "center"; ctx.font = "9px monospace";
+    ctx.fillText(info.tgtY.toFixed(0), tx, sockY + 3);
+  }
+  if (Number.isFinite(info.cmdY)) {
+    const cx = xOf(info.cmdY);
+    ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(cx, tcpLineY - 13); ctx.lineTo(cx, tcpLineY + 13); ctx.stroke();
+  }
+  if (Number.isFinite(info.tcpY)) {
+    const rx = xOf(info.tcpY);
+    ctx.fillStyle = "rgba(34,211,122,0.28)"; ctx.strokeStyle = "#22d37a"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(rx - 16, tcpLineY - 9, 32, 18, 4); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#e6edf5"; ctx.textAlign = "center"; ctx.font = "9px monospace";
+    ctx.fillText(info.tcpY.toFixed(0), rx, tcpLineY + 3);
+    if (Number.isFinite(info.tgtY)) {
+      const tx = xOf(info.tgtY), err = info.tgtY - info.tcpY;
+      ctx.strokeStyle = Math.abs(err) < 1.5 ? "#22d37a" : (Math.abs(err) < 3.5 ? "#f59e0b" : "#f43f5e");
+      ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.moveTo(tx, sockY + 9); ctx.lineTo(rx, tcpLineY - 9); ctx.stroke();
+    }
+  }
+  ctx.fillStyle = "#7a90a8"; ctx.font = "9px monospace";
+  ctx.textAlign = "left"; ctx.fillText(bounds[0].toFixed(0) + "mm", sLo + 2, h - 5);
+  ctx.textAlign = "right"; ctx.fillText(bounds[1].toFixed(0) + "mm", sHi - 2, h - 5);
+}
+
+/* ==================== Sync Controls & Main Render ==================== */
+function syncButtons(sim, real) {
+  state.simRunning = !!(sim && sim.running);
+  state.realState = real;
+  const realAvail = !!(real && real.available);
+  const realActive = !!(real && real.active);
+  const dobotReady = real && real.dobot_state === "dobot_feedback_ready";
+
+  // Real arm badge & buttons
+  if (!realAvail) {
+    setPill($("realDobotBadge"), "离线模式 (无真机连接)", "");
+  } else if (realActive) {
+    setPill($("realDobotBadge"), `${real.execute ? "真机 SERVOP" : "真机 DRY-RUN"} · ${String(real.state).toUpperCase()}`, "ok");
+  } else if (dobotReady) {
+    setPill($("realDobotBadge"), `DOBOT READY (MODE ${real.robot_mode ?? "?"})`, "ok");
+  } else {
+    setPill($("realDobotBadge"), `DOBOT: ${real.dobot_state || "WAITING"}`, "warn");
+  }
+
+  $("realStartBtn").disabled = !(realAvail && dobotReady && !realActive);
+  $("realDryRunBtn").disabled = !(realAvail && dobotReady && !realActive);
+  $("realStopBtn").disabled = !realActive;
+  $("realEstopBtn").disabled = !realActive;
+  $("realResetBtn").disabled = !realAvail;
+
+  // Sim buttons (locked out while real arm is actively tracking)
+  const sBtn = $("simToggleBtn");
+  sBtn.disabled = realActive;
+  if (state.simRunning) {
+    sBtn.textContent = "■ 停止 3D 仿真";
+    sBtn.className = "danger";
+  } else {
+    sBtn.textContent = "▶ 启动 3D 追踪仿真";
+    sBtn.className = "sim-go";
+  }
+  $("simOccludeBtn").disabled = realActive;
+  $("simHoldOccBtn").disabled = realActive;
+  $("simHoldOccBtn").classList.toggle("danger", !!(sim && sim.occluded));
+
+  if (real && real.last_error) {
+    showBanner("真机提示: " + real.last_error, false);
+  } else if (realActive && real.state === "waiting_for_baseline") {
+    showBanner("真机已就绪，正在锁定画面中的插座面板（请确保面板在画面内）...", true);
+  } else if (realActive && real.state === "active") {
+    showBanner(
+      real.execute
+        ? "✓ 真机 ServoP 动态追踪运行中！现在沿 Y 轴移动插座，机械臂将实时跟随。"
+        : "✓ 真机 Dry-Run 预演运行中（不下发运动指令）。",
+      true
+    );
+  }
+}
+
+function renderAll() {
+  let obsHist = [], servoHist = [], status = null, servo = null, summary = null;
+  let fps = null, liveAge = null, bounds = null, scene = null;
+
+  if (state.source === "__live__") {
+    const snap = state.liveSnap;
+    if (!snap) return;
+    syncButtons(snap.sim, snap.real);
+    obsHist = snap.obs_history || [];
+    servoHist = snap.servo_history || [];
+    status = snap.status;
+    servo = snap.servo;
+    scene = snap.scene;
+    fps = snap.fps;
+    liveAge = snap.live_age_s;
+    if (servo && servo.y_bounds_mm) bounds = servo.y_bounds_mm;
+  } else if (state.replayData) {
+    summary = state.replayData.summary;
+    const fullServo = state.replayData.servo_history || [];
+    const fullObs = state.replayData.obs_history || [];
+    const hasServo = fullServo.length > 0;
+    const baseArr = hasServo ? fullServo : fullObs;
+    const t0 = baseArr.length ? (hasServo ? baseArr[0].elapsed_s : baseArr[0].t) : 0;
+    const tEnd = baseArr.length ? (hasServo ? baseArr[baseArr.length - 1].elapsed_s : baseArr[baseArr.length - 1].t) : 0;
+    const tCut = t0 + state.replayCursor * (tEnd - t0);
+    const tRel = tCut - t0;
+    $("replayTime").textContent = `${tRel.toFixed(2)} / ${(tEnd - t0).toFixed(2)} s`;
+    servoHist = fullServo.filter(r => r.elapsed_s <= tCut + 1e-6);
+    obsHist = fullObs.filter(r => (hasServo ? r.t <= tRel + 0.05 : r.t <= tCut + 1e-6));
+    servo = servoHist.length ? servoHist[servoHist.length - 1] : null;
+    status = obsHist.length ? obsHist[obsHist.length - 1] : null;
+    if (summary && summary.baseline && summary.baseline.y_bounds_mm) bounds = summary.baseline.y_bounds_mm;
+    const scList = state.replayData.scene_frames || [];
+    if (scList.length) {
+      scene = scList[0];
+      for (const sc of scList) {
+        if (sc.t <= tRel + 0.02) scene = sc; else break;
+      }
+    }
+  }
+
+  const hasServo = servoHist.length > 0;
+  const sT0 = hasServo ? servoHist[0].elapsed_s : 0;
+  const oT0 = obsHist.length ? obsHist[0].t : 0;
+
+  if (state.source === "__live__") {
+    const realActive = !!(state.realState && state.realState.active);
+    const fresh = state.simRunning || realActive || (liveAge !== null && liveAge < 1.5);
+    $("connDot").className = "dot " + (fresh ? "live" : "warn");
+    const mText = state.simRunning ? "3D CAD 仿真"
+                : realActive ? (state.realState.execute ? "真机 SERVOP 闭环" : "真机 DRY-RUN")
+                : (state.realState && state.realState.available ? "真机待命" : "在线监听");
+    setPill($("modePill"), mText, realActive ? "ok" : "info");
+  } else {
+    $("connDot").className = "dot live";
+    setPill($("modePill"), "REPLAY · " + (state.replayData?.category || ""), "info");
+  }
+
+  const curMode = servo ? servo.mode : (status ? status.state : "idle");
+  const modeCls = (curMode === "tracking" || curMode === "observed") ? "ok"
+                : (curMode === "decelerating" || curMode === "holding") ? "warn" : (curMode === "idle" ? "" : "err");
+  setPill($("statePill"), String(curMode || "idle").toUpperCase(), modeCls);
+
+  if (hasServo) {
+    const errVal = servo ? servo.y_error_mm : null;
+    const errStats = statsOf(servoHist.map(r => r.y_error_mm));
+    const el = $("kpiErr");
+    el.textContent = fmt(errVal, 2, " mm");
+    el.className = "kpi-value " + (errVal === null ? "" : Math.abs(errVal) < 1.5 ? "v-ok" : Math.abs(errVal) < 3.5 ? "v-warn" : "v-err");
+    $("kpiErrSub").textContent = errStats
+      ? `RMS ${errStats.rms.toFixed(2)} · P95 ${errStats.p95.toFixed(2)} · Max ${errStats.max.toFixed(2)} mm`
+      : "RMS -- · P95 -- · Max --";
+  } else {
+    const dy = status ? status.delta_y_mm : null;
+    const dyStats = statsOf(obsHist.map(r => r.delta_y_mm));
+    $("kpiErr").textContent = fmt(dy, 2, " mm");
+    $("kpiErr").className = "kpi-value v-cyan";
+    $("kpiErrSub").textContent = dyStats ? `相对基线 Y 位移 · Max ${dyStats.max.toFixed(1)} mm` : "等待启动真机追踪或仿真";
+  }
+
+  if (hasServo && servo) {
+    $("kpiVel").textContent = fmt(servo.v_cmd_mm_s, 1, " mm/s");
+    $("kpiVelSub").textContent = `FF ${fmt(servo.v_ff_mm_s, 1)} · FB ${fmt(servo.v_fb_mm_s, 1)} · 限位 ${servo.clamped_limit ? "触发" : "正常"}`;
+  } else {
+    $("kpiVel").textContent = fmt(status?.sock_vy_mm_s, 1, " mm/s");
+    $("kpiVelSub").textContent = "插座基座 Y 估计速度";
+  }
+
+  const ageMs = servo && servo.obs_age_s !== null && servo.obs_age_s !== undefined
+    ? servo.obs_age_s * 1000 : (status ? status.age_ms : null);
+  $("kpiFps").textContent = fps !== null ? `${fps.toFixed(1)} Hz` : "REPLAY";
+  $("kpiAge").textContent = fmt(ageMs, 0, " ms");
+  $("kpiAge").className = "kpi-value " + (ageMs === null ? "" : ageMs < 150 ? "v-ok" : ageMs < 280 ? "v-warn" : "v-err");
+  $("kpiAgeSub").textContent = `Base: ${status?.base || "--"} · Plane RMS ${fmt(status?.plane_rms_mm, 2, " mm")}`;
+
+  if (hasServo && servo) {
+    const xz = servo.tcp_xz_drift_mm;
+    const tcpYs = servoHist.map(r => r.tcp_y_mm).filter(Number.isFinite);
+    const ySpan = tcpYs.length ? (Math.max(...tcpYs) - Math.min(...tcpYs)) : 0;
+    $("kpiFixed").textContent = fmt(xz, 2, " mm");
+    $("kpiFixed").className = "kpi-value " + (xz < 1.5 ? "v-ok" : xz < 4 ? "v-warn" : "v-err");
+    $("kpiFixedSub").textContent = `Ori drift ${fmt(servo.tcp_ori_drift_deg, 3)}° · Y span ${ySpan.toFixed(1)} mm`;
+  } else {
+    $("kpiFixed").textContent = "--";
+    $("kpiFixed").className = "kpi-value";
+    $("kpiFixedSub").textContent = summary?.arm_fixity
+      ? `Arm fixed: ${summary.arm_fixity.arm_remained_fixed ? "YES" : "NO"}` : "X/Z & 姿态锁定护栏";
+  }
+
+  const pitch = servo ? servo.socket_pitch_deg : status?.pitch_deg;
+  const yaw = servo ? servo.socket_yaw_deg : status?.yaw_deg;
+  $("kpiOri").textContent = `${fmt(pitch, 1)}° / ${fmt(yaw, 1)}°`;
+
+  if (hasServo) {
+    const sent = servo?.commands_sent ?? servoHist.filter(r => r.servo_sent).length;
+    const busy = servo?.skipped_busy ?? servoHist.filter(r => r.servo_skipped_busy).length;
+    const errs = summary?.servo_io?.servo_errors ?? (servo?.servo_errors ?? 0);
+    const decels = summary?.stop_decel_events ?? (servo?.stop_decel_events ?? 0);
+    $("kpiServoMode").textContent = servo?.sim ? "SIM 25Hz" : ((summary?.execute ?? servo?.execute) ? "REAL SERVOP" : "DRY-RUN");
+    $("kpiServo").textContent = `${sent}`;
+    $("kpiServo").className = "kpi-value " + (errs > 0 ? "v-err" : "v-ok");
+    $("kpiServoSub").textContent = `Busy ${busy} · Err ${errs} · Decel ${decels}`;
+    $("sumCmdLag").textContent = fmt(statsOf(servoHist.map(r => r.y_cmd_minus_tcp_mm))?.p95, 2, " mm");
+    $("sumDecel").textContent = String(decels);
+  } else {
+    $("kpiServoMode").textContent = "STANDBY";
+    $("kpiServo").textContent = `${obsHist.length}`;
+    $("kpiServo").className = "kpi-value v-cyan";
+    $("kpiServoSub").textContent = "已记录视觉观测帧";
+    $("sumCmdLag").textContent = "--";
+    $("sumDecel").textContent = "--";
+  }
+
+  const px = status?.center_px;
+  $("pixelBadge").textContent = px ? `u=${px[0].toFixed(0)}, v=${px[1].toFixed(0)} px` : "px: --";
+  setPill($("summaryOutcome"), summary?.outcome || (state.simRunning ? "SIM RUNNING" : (state.realState?.active ? "REAL RUNNING" : "READY")), "ok");
+  $("sumMode").textContent = state.simRunning ? "6-DOF CAD 仿真" : (state.realState?.active ? "真机 ServoP" : (state.replayData?.category || "待命"));
+  $("sumSamples").textContent = hasServo ? `${servoHist.length} ticks / ${obsHist.length} obs` : `${obsHist.length} obs`;
+
+  const tcpArr = (hasServo ? servoHist.map(r => r.tcp_y_mm) : obsHist.map(r => r.tcp_y_mm)).filter(Number.isFinite);
+  const sockArr = obsHist.map(r => r.delta_y_mm ?? r.sock_y_mm).filter(Number.isFinite);
+  $("sumTcpSpan").textContent = tcpArr.length ? `${(Math.max(...tcpArr)-Math.min(...tcpArr)).toFixed(1)} mm` : "--";
+  $("sumSockSpan").textContent = sockArr.length ? `${(Math.max(...sockArr)-Math.min(...sockArr)).toFixed(1)} mm` : "--";
+
+  // Render real WebGL PULSA 7 CAD scene
+  glRenderer.render(scene);
+
+  // Render 1D rail
+  $("railBoundsText").textContent = bounds ? `[${bounds[0].toFixed(0)}, ${bounds[1].toFixed(0)}] mm` : "自由视图";
+  drawRail($("railCanvas"), {
+    bounds: bounds || [-40, 40],
+    tcpY: hasServo && servo ? servo.tcp_y_mm : (status?.tcp_y_mm ?? NaN),
+    cmdY: hasServo && servo ? servo.y_cmd_mm : NaN,
+    tgtY: hasServo && servo ? servo.y_target_mm : (status?.delta_y_mm ?? status?.sock_y_mm ?? NaN),
+  });
+
+  // Render 3 charts
+  if (hasServo) {
+    drawChart($("posCanvas"), [
+      { color: "#38bdf8", dash: [6, 4], width: 1.8, data: servoHist.map(r => ({ t: r.elapsed_s - sT0, v: r.y_target_mm })) },
+      { color: "#f59e0b", width: 1.6, data: servoHist.map(r => ({ t: r.elapsed_s - sT0, v: r.y_cmd_mm })) },
+      { color: "#22d37a", width: 2.2, data: servoHist.map(r => ({ t: r.elapsed_s - sT0, v: r.tcp_y_mm })) },
+    ], { minSpan: 6, bounds });
+    drawChart($("velCanvas"), [
+      { color: "#38bdf8", width: 1.6, data: servoHist.map(r => ({ t: r.elapsed_s - sT0, v: r.v_ff_mm_s })) },
+      { color: "#a78bfa", width: 1.5, data: servoHist.map(r => ({ t: r.elapsed_s - sT0, v: r.v_fb_mm_s })) },
+      { color: "#22d37a", width: 2.2, data: servoHist.map(r => ({ t: r.elapsed_s - sT0, v: r.v_cmd_mm_s })) },
+    ], { includeZero: true, minSpan: 10 });
+  } else {
+    drawChart($("posCanvas"), [
+      { color: "#38bdf8", width: 2.0, data: obsHist.map(r => ({ t: r.t - oT0, v: r.delta_y_mm ?? r.sock_y_mm })) },
+      { color: "#22d37a", width: 1.6, data: obsHist.map(r => ({ t: r.t - oT0, v: r.tcp_y_mm })) },
+    ], { minSpan: 6 });
+    drawChart($("velCanvas"), [
+      { color: "#38bdf8", width: 2.0, data: obsHist.map(r => ({ t: r.t - oT0, v: r.sock_vy_mm_s })) },
+    ], { includeZero: true, minSpan: 10 });
+  }
+  const showOri = $("showOriChk").checked;
+  const errSeries = [];
+  if (hasServo) {
+    errSeries.push({ color: "#f59e0b", width: 2.0, axis: "left", data: servoHist.map(r => ({ t: r.elapsed_s - sT0, v: r.y_error_mm })) });
+    if (showOri) {
+      errSeries.push({ color: "#38bdf8", width: 1.3, axis: "right", data: servoHist.map(r => ({ t: r.elapsed_s - sT0, v: r.socket_pitch_deg })) });
+      errSeries.push({ color: "#f43f5e", width: 1.3, axis: "right", data: servoHist.map(r => ({ t: r.elapsed_s - sT0, v: r.socket_yaw_deg })) });
+    }
+  } else {
+    errSeries.push({ color: "#f59e0b", width: 1.8, axis: "left", data: obsHist.map(r => ({ t: r.t - oT0, v: r.plane_rms_mm })) });
+    if (showOri) {
+      errSeries.push({ color: "#38bdf8", width: 1.4, axis: "right", data: obsHist.map(r => ({ t: r.t - oT0, v: r.pitch_deg })) });
+      errSeries.push({ color: "#f43f5e", width: 1.4, axis: "right", data: obsHist.map(r => ({ t: r.t - oT0, v: r.yaw_deg })) });
+    }
+  }
+  drawChart($("errCanvas"), errSeries, { includeZero: true, minSpan: 2, rightAxis: showOri });
+}
+
+/* ==================== API Helpers & Event Bindings ==================== */
+async function postJson(url, body = {}) {
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  return res.json();
+}
+
+function currentSharedParams() {
+  return {
+    y_limit_mm: Number($("ctrlYLimit").value),
+    y_max_speed_mm_s: Number($("ctrlMaxSpeed").value),
+    y_pos_deadband_mm: Number($("ctrlDeadband").value),
+    y_ff_gain: Number($("simFF").value),
+    y_kp: Number($("simKp").value),
+    duration_s: Number($("realDuration").value),
+  };
+}
+
+function currentSimParams() {
+  return {
+    scenario: $("simScenario").value,
+    socket_speed_mm_s: Number($("simSpeed").value),
+    ff_gain: Number($("simFF").value),
+    kp_s: Number($("simKp").value),
+    max_speed_mm_s: Number($("ctrlMaxSpeed").value),
+    y_limit_mm: Number($("ctrlYLimit").value),
+    manual_socket_y_mm: Number($("manualYSlider").value),
+  };
+}
+
+function connectVideo(enable) {
+  const img = $("videoStream"), ph = $("videoPlaceholder");
+  if (!enable) {
+    img.src = ""; img.style.display = "none"; ph.style.display = "block";
+    setPill($("videoBadge"), "REPLAY", "");
+    return;
+  }
+  img.onload = () => {
+    img.style.display = "block"; ph.style.display = "none";
+    setPill($("videoBadge"), state.simRunning ? "SIM D405" : "LIVE D405", "ok");
+  };
+  img.onerror = () => {
+    img.style.display = "none"; ph.style.display = "block";
+    setPill($("videoBadge"), "NO VIDEO", "");
+  };
+  img.src = "/stream.mjpg?ts=" + Date.now();
+}
+
+function connectLive() {
+  if (state.eventSource) state.eventSource.close();
+  const es = new EventSource("/events");
+  state.eventSource = es;
+  es.onmessage = evt => {
+    if (state.paused || state.source !== "__live__") return;
+    try {
+      state.liveSnap = JSON.parse(evt.data);
+      renderAll();
+    } catch (_) {}
+  };
+  es.onerror = () => { if (state.source === "__live__") $("connDot").className = "dot err"; };
+}
+
+async function refreshRuns() {
+  try {
+    const res = await fetch("/api/runs");
+    const data = await res.json();
+    const sel = $("runSelect"), prev = sel.value;
+    sel.innerHTML = '<option value="__live__">● 实时控制 / 仿真视图</option>';
+    for (const r of (data.runs || [])) {
+      const opt = document.createElement("option");
+      opt.value = r.id;
+      const tag = r.category === "y_servo" ? (r.execute ? "阶段3 实机" : "阶段3 DryRun")
+                : r.category === "moving_socket" ? "阶段2 动插座" : "阶段1 定插座";
+      opt.textContent = `[${tag}] ${r.name} (${r.outcome || "?"})`;
+      sel.appendChild(opt);
+    }
+    if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+  } catch (_) {}
+}
+
+async function selectSource(val) {
+  stopReplayPlay();
+  state.source = val;
+  if (val === "__live__") {
+    $("replayBar").classList.remove("visible");
+    state.replayData = null;
+    connectVideo(true);
+    renderAll();
+    return;
+  }
+  connectVideo(false);
+  try {
+    const res = await fetch("/api/run/" + encodeURIComponent(val));
+    state.replayData = await res.json();
+    state.replayCursor = 1.0;
+    $("replaySlider").value = "100";
+    $("replayBar").classList.add("visible");
+    renderAll();
+  } catch (_) {}
+}
+
+function stopReplayPlay() {
+  state.replayPlaying = false;
+  if (state.replayTimer) { clearInterval(state.replayTimer); state.replayTimer = null; }
+  $("replayPlayBtn").textContent = "播放回放";
+}
+
+// ---- Real Robot Buttons ----
+async function startReal(execute) {
+  if (state.source !== "__live__") { $("runSelect").value = "__live__"; await selectSource("__live__"); }
+  showBanner(execute ? "正在锁定目标并启动真机 ServoP 动态追踪..." : "正在启动真机 Dry-Run 预演...", true);
+  const res = await postJson("/api/real/start", { ...currentSharedParams(), execute });
+  if (!res.ok) {
+    showBanner("无法启动真机追踪: " + (res.error || "未知错误"), false);
+  } else {
+    connectVideo(true);
+    setTimeout(refreshRuns, 1500);
+  }
+}
+$("realStartBtn").addEventListener("click", () => startReal(true));
+$("realDryRunBtn").addEventListener("click", () => startReal(false));
+$("realStopBtn").addEventListener("click", async () => {
+  showBanner("正在平滑减速停止真机...", true);
+  await postJson("/api/real/stop", { hard: false });
+  setTimeout(refreshRuns, 1200);
+});
+$("realEstopBtn").addEventListener("click", async () => {
+  showBanner("已触发真机急停 (Dobot Stop)！", false);
+  await postJson("/api/real/stop", { hard: true });
+  setTimeout(refreshRuns, 1200);
+});
+$("realResetBtn").addEventListener("click", async () => {
+  const res = await postJson("/api/real/reset");
+  showBanner(res.ok ? "已重置视觉目标锁，请将面板置于画面内。" : (res.error || "重置失败"), !!res.ok);
+});
+
+// ---- Simulation Buttons ----
+$("simToggleBtn").addEventListener("click", async () => {
+  showBanner("");
+  if (state.source !== "__live__") { $("runSelect").value = "__live__"; await selectSource("__live__"); }
+  if (state.simRunning) {
+    const st = await postJson("/api/sim/stop");
+    syncButtons(st, state.realState);
+  } else {
+    const st = await postJson("/api/sim/start", currentSimParams());
+    syncButtons(st, state.realState);
+    connectVideo(true);
+  }
+});
+$("simOccludeBtn").addEventListener("click", async () => {
+  if (!state.simRunning) {
+    const st = await postJson("/api/sim/start", currentSimParams());
+    syncButtons(st, state.realState);
+    connectVideo(true);
+  }
+  await postJson("/api/sim/occlude", { duration_s: 1.5 });
+});
+$("simHoldOccBtn").addEventListener("click", async () => {
+  state.occludeLatched = !state.occludeLatched;
+  const st = await postJson("/api/sim/occlude", { latched: state.occludeLatched });
+  syncButtons(st, state.realState);
+});
+
+// ---- Live Parameter Sliders (push to sim & live real controller) ----
+function pushLiveConfig() {
+  if (state.simRunning) postJson("/api/sim/config", currentSimParams());
+  if (state.realState && state.realState.active) postJson("/api/real/config", currentSharedParams());
+}
+$("ctrlYLimit").addEventListener("input", e => { $("ctrlYLimitVal").textContent = `±${e.target.value}mm`; pushLiveConfig(); });
+$("ctrlMaxSpeed").addEventListener("input", e => { $("ctrlMaxSpeedVal").textContent = `${e.target.value}mm/s`; pushLiveConfig(); });
+$("ctrlDeadband").addEventListener("input", e => { $("ctrlDeadbandVal").textContent = `${Number(e.target.value).toFixed(1)}mm`; pushLiveConfig(); });
+$("simScenario").addEventListener("change", () => postJson("/api/sim/config", currentSimParams()));
+$("simSpeed").addEventListener("input", e => { $("simSpeedVal").textContent = `${e.target.value}mm/s`; postJson("/api/sim/config", currentSimParams()); });
+$("simFF").addEventListener("input", e => { $("simFFVal").textContent = Number(e.target.value).toFixed(1); pushLiveConfig(); });
+$("simKp").addEventListener("input", e => { $("simKpVal").textContent = Number(e.target.value).toFixed(1); pushLiveConfig(); });
+$("manualYSlider").addEventListener("input", async e => {
+  $("manualYVal").textContent = `${e.target.value} mm`;
+  if ($("simScenario").value !== "manual") $("simScenario").value = "manual";
+  if (!state.simRunning && !(state.realState && state.realState.active)) {
+    if (state.source !== "__live__") { $("runSelect").value = "__live__"; await selectSource("__live__"); }
+    const st = await postJson("/api/sim/start", currentSimParams());
+    syncButtons(st, state.realState);
+    connectVideo(true);
+  } else if (state.simRunning) {
+    postJson("/api/sim/config", currentSimParams());
+  }
+});
+
+// ---- 3D Orbit Mouse & Presets ----
+const c3d = $("scene3dCanvas");
+c3d.addEventListener("mousedown", e => { state.dragging3d = true; state.dragLast = [e.clientX, e.clientY]; });
+window.addEventListener("mouseup", () => { state.dragging3d = false; });
+window.addEventListener("mousemove", e => {
+  if (!state.dragging3d) return;
+  const dx = e.clientX - state.dragLast[0], dy = e.clientY - state.dragLast[1];
+  state.dragLast = [e.clientX, e.clientY];
+  state.camYaw -= dx * 0.009;
+  state.camPitch = Math.max(-0.15, Math.min(1.45, state.camPitch + dy * 0.009));
+  if (state.latestScene) glRenderer.render(state.latestScene);
+});
+c3d.addEventListener("wheel", e => {
+  e.preventDefault();
+  state.camDist = Math.max(0.75, Math.min(2.8, state.camDist * (e.deltaY > 0 ? 1.08 : 0.92)));
+  if (state.latestScene) glRenderer.render(state.latestScene);
+}, { passive: false });
+
+const presetViews = {
+  iso:   [-0.78, 0.38, 1.55],
+  top:   [-1.57, 1.42, 1.50],
+  side:  [-1.57, 0.05, 1.55],
+  front: [-3.14, 0.14, 1.40],
+};
+document.querySelectorAll(".view-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".view-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    const [y, p, d] = presetViews[btn.dataset.view];
+    state.camYaw = y; state.camPitch = p; state.camDist = d;
+    if (state.latestScene) glRenderer.render(state.latestScene);
+  });
+});
+
+$("runSelect").addEventListener("change", e => selectSource(e.target.value));
+$("refreshRunsBtn").addEventListener("click", refreshRuns);
+$("windowSelect").addEventListener("change", e => { state.windowSec = Number(e.target.value); renderAll(); });
+$("showOriChk").addEventListener("change", renderAll);
+$("pauseBtn").addEventListener("click", () => {
+  state.paused = !state.paused;
+  $("pauseBtn").classList.toggle("active", state.paused);
+  $("pauseBtn").textContent = state.paused ? "继续曲线" : "暂停曲线";
+});
+$("clearBtn").addEventListener("click", async () => { if (state.source === "__live__") await postJson("/api/clear"); });
+$("replaySlider").addEventListener("input", e => { stopReplayPlay(); state.replayCursor = Number(e.target.value) / 100; renderAll(); });
+$("replayPlayBtn").addEventListener("click", () => {
+  if (state.replayPlaying) { stopReplayPlay(); return; }
+  if (state.replayCursor >= 0.999) state.replayCursor = 0;
+  state.replayPlaying = true;
+  $("replayPlayBtn").textContent = "暂停回放";
+  state.replayTimer = setInterval(() => {
+    state.replayCursor = Math.min(1.0, state.replayCursor + 0.01);
+    $("replaySlider").value = String(Math.round(state.replayCursor * 100));
+    renderAll();
+    if (state.replayCursor >= 1.0) stopReplayPlay();
+  }, 50);
+});
+window.addEventListener("resize", renderAll);
+
+refreshRuns();
+connectLive();
+connectVideo(true);
+</script>
+</body>
+</html>

@@ -263,11 +263,12 @@ MUJOCO_GL=egl python -m tasks.dynamic_insertion --demo fast-moving --scene stati
 
 ## 双臂安规与上方随动接插
 
-从仓库根目录运行同侧双臂工位，R1 为 Flexiv Rizon 4，R2 为 Dobot PULSA 7。默认两轮，验证两只电动测试插座交替往返。
+在环形产线的同一外侧安装 R1 Flexiv Rizon 4 和 R2 Dobot PULSA 7。上方随动箱与下层洗衣机同启同停。默认演示两轮。R1 从敞顶洗衣机顶边夹起插脚朝上的插头，提线、移出和转向后水平插入安规座。R2 完成探针压触后转插上方插座。用 `--camera r1` 查看取线动作，按 5 查看顶部走线。定位使用场景已知位姿，夹持和定长线缆采用几何模型。
 
 ```bash
-env -u PYTHONPATH -u LD_LIBRARY_PATH PYTHONNOUSERSITE=1 \
-  /home/ruiw/projects/ruiw/dynamic_plug_insertion_dual_arm/.venv/bin/python -m tasks.dual_arm_safety --viewer
+cd /home/ruiw/projects/ruiw/dynamic_plug_insertion
+env -u PYTHONPATH -u LD_LIBRARY_PATH -u MUJOCO_GL PYTHONNOUSERSITE=1 \
+  .venv/bin/python -m tasks.dual_arm_safety --viewer --camera loop
 ```
 
 可用 `--video` 在无界面环境录制，或用 `--audit` 逐物理步检查关节限位和碰撞。工位尺寸、产线速度和碰触保持时间在 `workcells/washer_line/dual_arm_safety.yaml`。流程、日志和验证边界见 [双臂安规工位](docs/DUAL_ARM_SAFETY.md)。

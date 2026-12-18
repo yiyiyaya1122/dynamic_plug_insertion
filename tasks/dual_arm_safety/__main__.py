@@ -5,6 +5,7 @@ from contextlib import contextmanager
 from datetime import datetime
 import os
 from pathlib import Path
+from queue import SimpleQueue
 import shutil
 import time
 
@@ -14,17 +15,25 @@ from tasks.dual_arm_safety.scene import DEFAULT_CONFIG, ROOT, load_config
 from simulation.mujoco.line_player import FPS, HEIGHT, WIDTH, Video, prepare_display
 
 
+CAMERA_VIEWS = (
+    ((1.80, .0, .56), 9.30, -20, -47),  # Entire loop
+    ((.46, -.57, .87), 1.20, -62, -30),  # R1 pickup and loading
+    ((.34, .04, .68), 2.28, -63, -48),   # Test shuttles
+    ((.46, .57, .99), 1.62, 41, -32),
+    ((.80, -.57, .94), .97, 90, -75),   # R2 probe and overhead insertion
+)
+
+
 def configure_camera(camera, view="cell"):
-    if view == "loop":
-        camera.lookat[:] = [1.85, 0.0, 0.55]
-        camera.distance = 8.4
-        camera.azimuth = -132
-        camera.elevation = -29
+    if view == "cell":
+        target, distance, azimuth, elevation = ((.53, -.05, .72), 3.05, -47, -35)
     else:
-        camera.lookat[:] = [0.42, 0.02, 0.72]
-        camera.distance = 3.85
-        camera.azimuth = -138
-        camera.elevation = -24
+        index = {"loop": 0, "r1": 1, "pickup": 4}.get(view, view)
+        target, distance, azimuth, elevation = CAMERA_VIEWS[index]
+    camera.lookat[:] = target
+    camera.distance = distance
+    camera.azimuth = azimuth
+    camera.elevation = elevation
 
 
 @contextmanager
@@ -33,19 +42,32 @@ def presentation(task, args, output):
         import mujoco.viewer
 
         plant = task.plant
-        with mujoco.viewer.launch_passive(plant.model, plant.data) as viewer:
+        views = SimpleQueue()
+
+        def select_view(key):
+            if ord("1") <= key < ord("1") + len(CAMERA_VIEWS):
+                views.put(key - ord("1"))
+
+        print("Views: 1 overview, 2 R1, 3 shuttles, 4 R2, 5 pickup", flush=True)
+        with mujoco.viewer.launch_passive(plant.model, plant.data, key_callback=select_view) as viewer:
             configure_camera(viewer.cam, args.camera)
             start = time.monotonic()
+
+            def sync():
+                with viewer.lock():
+                    while not views.empty():
+                        configure_camera(viewer.cam, views.get_nowait())
+                viewer.sync()
 
             def callback(run):
                 if not viewer.is_running():
                     raise KeyboardInterrupt
-                viewer.sync()
+                sync()
                 time.sleep(max(0., start + run.time - time.monotonic()))
 
             yield callback
             while viewer.is_running():
-                viewer.sync()
+                sync()
                 time.sleep(.04)
     elif args.video:
         from PIL import Image, ImageDraw, ImageFont
@@ -53,7 +75,7 @@ def presentation(task, args, output):
         import numpy as np
 
         plant = task.plant
-        renderer = mujoco.Renderer(plant.model, width=WIDTH, height=HEIGHT)
+        renderer = mujoco.Renderer(plant.model, width=WIDTH, height=HEIGHT, max_geom=9000)
         camera = mujoco.MjvCamera()
         configure_camera(camera, args.camera)
         writer = Video(output / "dual-arm-safety.mp4") if shutil.which("ffmpeg") else None
@@ -100,13 +122,12 @@ def presentation(task, args, output):
 def main(argv=None):
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
+    parser.add_argument("--camera", choices=["cell", "loop", "r1", "pickup"], default="cell")
     parser.add_argument("--cycles", type=int, choices=[1, 2], default=2)
     parser.add_argument("--test-result", choices=["pass", "fail"], default="pass",
                         help="Set the simulated electrical verdict after verified probe contact")
     parser.add_argument("--output", type=Path)
     parser.add_argument("--audit", action="store_true", help="Check signed clearance and joint position on every physics step")
-    parser.add_argument("--camera", choices=["cell", "loop"], default="cell",
-                        help="Camera preset: close-up dual-arm cell or full stadium loop overview")
     display = parser.add_mutually_exclusive_group()
     display.add_argument("--viewer", action="store_true", help="Open the native MuJoCo viewer")
     display.add_argument("--video", action="store_true", help="Save an annotated MP4")
@@ -134,7 +155,8 @@ def main(argv=None):
             audit = task.audit.report()
             write_json(output / "clearance_audit.json", audit)
             np.savez_compressed(output / "joint_audit.npz", time_s=task.audit.times, q_rad=task.audit.frames)
-            audit_passed = audit["joint_limits_ok"] and audit["collision_free_at_samples"]
+            audit_passed = (audit["joint_limits_ok"] and audit["collision_free_at_samples"]
+                            and not audit["attachment_clearance"]["overlaps"])
             print(f"Clearance audit: {'passed' if audit_passed else 'failed'}, {audit['physics_samples']} samples",
                   flush=True)
         print(f"{report['status']}: {report['completed_cycles']}/{report['requested_cycles']} cycles, {report['elapsed_s']:.2f} s")

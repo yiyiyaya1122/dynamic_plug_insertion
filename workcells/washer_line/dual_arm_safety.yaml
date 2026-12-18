@@ -10,23 +10,31 @@ washer_center_z_m: 0.57
 loop_straight_half_m: 2.45
 loop_radius_m: 1.45
 loop_background_washers: 9
-# Test shuttles positioned cleanly in front of washer & conveyor (>= 35 mm gap, zero clipping).
-test_socket_x_m: [0.29, 0.39]
+# Upright test sockets facing the robots on independently driven parallel rails.
+test_socket_x_m: [0.284, 0.366]
 test_socket_z_m: 0.68
-# Overhead circulating sockets riding around the full closed stadium loop.
-upper_socket_x_m: 0.48
-upper_socket_z_m: 1.15
-upper_socket_count: 44
-upper_socket_pitch_m: 0.43
+# Spacing is the upper loop perimeter divided by this count (about 0.81 m).
+upper_socket_x_m: 0.51
+upper_socket_z_m: 1.13
+upper_socket_count: 26
+upper_socket_phase_offset_m: 1.39
+washer_pitch_in_socket_intervals: 2
 upper_speed_m_s: 0.082
-transfer_time_s: 3.8
+transfer_time_s: 4.2
 probe_hold_s: 0.65
 joint_rate_limit_rad_s: 1.5
 arms:
   r1:
     model: flexiv_rizon4
+    seed_rad: [2.3521, 1.82551, -0.77819, 2.13796, 0.39642, 2.98006, 2.32894]
     mount_xyz_m: [-0.22, -0.57, 0.55]
   r2:
     model: dobot_pulsa7
     mount_xyz_m: [-0.38, 0.57, 0.59]
     seed_rad: [-0.61, -0.26, 2.36, -0.87, -0.79, 2.27]
+pickup:
+  # Blade tip in the translating washer frame, lip height + shell + pins.
+  tip_offset_m: [-0.297, -0.060, 0.438]
+  lift_m: 0.060
+  pullback_m: 0.180
+  cord_length_m: 1.53

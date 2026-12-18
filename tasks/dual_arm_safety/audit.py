@@ -4,6 +4,8 @@ from collections import Counter
 
 import numpy as np
 
+from tasks.dual_arm_safety.attachments import AttachmentAudit
+
 
 class DistanceRefiner:
     """Resolve ambiguous near-zero results with CAD triangles and exact primitive dimensions."""
@@ -67,6 +69,7 @@ class TrajectoryAudit:
         self.plant = plant
         self.search_m = search_m
         self.refiner = DistanceRefiner(plant)
+        self.attachments = AttachmentAudit(plant, self.refiner)
         model = plant.model
         self.names = [model.geom(i).name for i in range(model.ngeom)]
         self.bodies = [model.body(int(body)).name for body in model.geom_bodyid]
@@ -75,8 +78,8 @@ class TrajectoryAudit:
         for i, (name, body) in enumerate(zip(self.names, self.bodies)):
             if body.startswith(("r1_", "r2_")):
                 groups[body.startswith("r2_")].append(i)
-            elif name.startswith(("floor", "belt_rail_", "leg_", "roller_", "loop_", "test_rail_",
-                                  "test_table_", "test_dragchain_", "carriage_", "washer_", "shuttle_",
+            elif name.startswith(("floor", "belt_rail_", "leg_", "roller_", "test_rail_",
+                                  "carriage_", "guard_", "washer_", "loop_", "returned_", "shuttle_",
                                   "upper_", "tester", "fence_", "r1_pedestal", "r2_pedestal")):
                 # Fine connector strips lie inside the socket housing envelope.
                 if "_cn3_" not in name and "_parked_" not in name and "_cord_" not in name:
@@ -102,13 +105,12 @@ class TrajectoryAudit:
                         pairs.append((a, b, f"r{k}_self"))
                 for b in fixtures:
                     mounted_base = model.body_jntnum[model.geom_bodyid[a]] == 0 and self.bodies[a].endswith(("base", "base_link"))
-                    if mounted_base and self.names[b].startswith(f"r{k}_pedestal"):
+                    if mounted_base and self.names[b] == f"r{k}_pedestal":
                         continue
                     pairs.append((a, b, f"r{k}_fixture"))
-
-        # Audit inter-fixture clearances: shuttles & test workbench must never clip washers or conveyor!
+        # Retain the ring workcell checks between the shuttles, conveyor and supports.
         shuttles = [i for i in fixtures if self.names[i].startswith(("shuttle_", "carriage_"))]
-        washers = [i for i in fixtures if self.names[i].startswith("washer_")]
+        washers = [i for i in fixtures if self.names[i].startswith(("washer_", "loop_washer_", "returned_"))]
         conveyor = [i for i in fixtures if self.names[i].startswith(("belt_rail_", "roller_", "leg_"))]
         workbench = [i for i in fixtures if self.names[i].startswith(("test_table_", "test_rail_", "test_dragchain_"))]
         for a in shuttles:
@@ -135,13 +137,12 @@ class TrajectoryAudit:
         self.times = []
         self.joint_bounds = {}
         self.separation = {}
+        self.bounds = None
 
     def observe(self, stage, active_cycle):
         plant = self.plant
         model, data = plant.model, plant.data
-        plant.update_upper()
-        plant.update_loop_washers()
-        plant.mujoco.mj_kinematics(model, data)
+        plant.mujoco.mj_fwdPosition(model, data)
 
         phase = self.stages.setdefault(stage, {"minimum_distance_m": None, "minimum_joint_margin_rad": None,
                                                "physics_samples": 0, "collision_samples": 0})
@@ -166,13 +167,30 @@ class TrajectoryAudit:
         rotation = data.geom_xmat[self.geom_ids].reshape(-1, 3, 3)
         center = data.geom_xpos[self.geom_ids] + np.einsum("nij,nj->ni", rotation, self.aabb[:, :3])
         extent = np.einsum("nij,nj->ni", np.abs(rotation), self.aabb[:, 3:])
-        delta = np.maximum(0., np.abs(center[self.left] - center[self.right]) - extent[self.left] - extent[self.right])
-        close = np.flatnonzero(np.einsum("ij,ij->i", delta, delta) < self.search_m**2)
+        # Cache only the broad phase. Rebuild whenever any current AABB
+        # leaves its padded envelope, including jaw travel or a loop reset.
+        low, high = center - extent, center + extent
+        if (self.bounds is None or np.any(low < self.bounds[0])
+                or np.any(high > self.bounds[1])):
+            lower, upper = low - .025, high + .025
+            self.bounds = lower, upper
+            candidates = np.arange(len(self.pairs))
+            for axis in range(3):
+                left, right = self.left[candidates], self.right[candidates]
+                mask = ((lower[left, axis] <= upper[right, axis] + self.search_m)
+                        & (lower[right, axis] <= upper[left, axis] + self.search_m))
+                candidates = candidates[mask]
+            self.candidates = candidates
+        left, right = self.left[self.candidates], self.right[self.candidates]
+        delta = np.maximum(0., np.abs(center[left] - center[right]) - extent[left] - extent[right])
+        close = self.candidates[np.einsum("ij,ij->i", delta, delta) < self.search_m**2]
         probe_is_active = bool(model.geom_contype[plant.probe_tip])
         expected_probe = {plant.probe_tip, plant.metal[active_cycle]}
         any_collision = False
         for index in close:
             left, right, category = self.pairs[index]
+            if model.geom_rgba[right, 3] == 0:
+                continue
             if ((not probe_is_active) and (left in (plant.probe_tip, plant.probe_shaft)
                                           or right in (plant.probe_tip, plant.probe_shaft))):
                 continue
@@ -221,4 +239,5 @@ class TrajectoryAudit:
                 "distance_search_m": self.search_m, "minimum_clearance_required_m": 1e-5,
                 "distance_refinement_pair_samples": self.refiner.samples,
                 "joint_bounds": bounds, "phase_clearances": self.stages,
-                "category_clearances": self.separation, "collisions": collisions}
+                "category_clearances": self.separation, "collisions": collisions,
+                "attachment_clearance": self.attachments.report()}

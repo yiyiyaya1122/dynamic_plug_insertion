@@ -1,6 +1,19 @@
 # D405 插座跟踪、6D 位姿与测速
 
-节点订阅腕部 D405 和可选的机械臂反馈，发布感知结果。默认锁定画面右侧的五孔组合面板，位姿原点是下方三孔中心在面板平面上的几何中心。可用 `--side left` 选择左侧面板。节点没有机械臂运动接口。
+节点订阅腕部 D405 和可选的机械臂反馈，发布感知结果。默认锁定画面右侧的五孔组合面板，位姿原点是下方三孔中心在面板平面上的几何中心。可用 `--side left` 选择左侧面板。单独运行感知节点时只发布观测。使用真机 UI 时可以通过网页启动机械臂运动。
+
+## 一键打开真机跟随 UI
+
+先启动 D405 的 cam0 驱动和 PULSA 7 驱动。在本机双击桌面“AnyPlug D405 动态跟随”，或在任意目录执行以下命令。
+
+```bash
+/home/ruiw/projects/ruiw/dynamic_plug_insertion/start_tracking_ui.sh
+```
+
+脚本自动加载 ROS 2 Humble、控制中心及 Dobot 工作区和 18 点手眼标定，网页只监听本机 http://127.0.0.1:8765 。默认使用 ROS 域 0，首次选择画面右半边最靠右的面板。重复打开复用原会话，不改变已锁定的目标。脚本不启停驱动，不使能或自动移动机械臂。先看相机及反馈状态，再用“Dry-Run 预演”核对方向与范围。确认可运动后点击“启动真机动态追踪 (ServoP)”。关闭浏览器不会停止跟随，退出前先“平滑停止”，确认停止后再在原终端按 Ctrl+C。
+
+- `--left` 在新会话中选择左侧面板，`--no-browser` 只启动服务，`--check` 只检查依赖和手眼文件。
+- 环境变量 `ANYPLUG_CONTROL_CENTER`、`D405_HANDEYE`、`D405_UI_PORT` 可覆盖控制中心目录、手眼文件和端口。默认手眼文件位于本机 `results/static_socket_inputs/pulsa7-cam0-18-samples.json`，该目录不随 Git 分发。更换腕部安装或工具后请先复核标定。
 
 ## 用当前 cam0 启动
 
@@ -24,7 +37,7 @@ ros2 topic echo /socket_tracker/twist_camera
 rqt_image_view /socket_tracker/debug_image
 ```
 
-状态里的 `observed` 表示当次图像成功估计了位姿。线速度和角速度分别使用 m/s 和 rad/s。速度窗口默认 0.40 s，可用 `--velocity-window` 调整。出现遮挡、RGB-D 失配或面板拟合失败时，查看 `status`。视觉身份丢失超时后，重新把目标放在启动时选定的画面侧，再调用：
+状态里的 `observed` 表示当次图像成功估计了位姿。线速度和角速度分别使用 m/s 和 rad/s。速度窗口默认 0.30 s，可用 `--velocity-window` 调整。出现遮挡、RGB-D 失配或面板拟合失败时，查看 `status`。视觉身份丢失超时后，重新把目标放在启动时选定的画面侧，再调用：
 
 ```bash
 ros2 service call /socket_tracker/reset std_srvs/srv/Trigger '{}'
@@ -151,7 +164,7 @@ ROS_DOMAIN_ID=0 ROS_LOCALHOST_ONLY=0 /usr/bin/python3 -m tasks.socket_tracking \
 ROS_DOMAIN_ID=0 ROS_LOCALHOST_ONLY=0 /usr/bin/python3 -m tasks.socket_tracking \
   --tcp-type dobot-feed \
   --handeye results/static_socket_inputs/pulsa7-cam0-18-samples.json \
-  --ui-port 8765 --debug-image
+  --ui-host 127.0.0.1 --ui-port 8765 --debug-image
 ```
 启动后机械臂保持待命不运动；在网页顶部直接点击 **▶ 启动真机动态追踪 (ServoP)**（或 **Dry-Run 预演**）即可开始单轴 Y 跟随，随时点击 **■ 平滑停止** 或 **⛔ 急停 (Stop)** 停止，支持运行中实时微调前馈 `FF`、比例 `Kp`、最大跟速和位置死区（消除静止微晃），并可多次重复启停无需重启终端。
 

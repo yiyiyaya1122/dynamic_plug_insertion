@@ -1,0 +1,26 @@
+{
+  "control": {
+    "follow_seconds": 1.5,
+    "preapproach_gap_m": 0.05,
+    "entry_gap_m": 0.003,
+    "hold_gap_m": 0.015,
+    "insertion_depth_m": 0.012,
+    "insertion_hold_s": 0.5,
+    "phase_timeout_s": 30.0,
+    "max_observation_age_s": 0.40,
+    "max_prediction_s": 0.12,
+    "pixel_tolerance": 1.5,
+    "alignment_hold_s": 0.25,
+    "metric_tolerance_m": 0.0015,
+    "kp_s": 2.0,
+    "max_xy_speed_m_s": 0.025,
+    "max_z_speed_m_s": 0.012,
+    "approach_speed_m_s": 0.008,
+    "insertion_speed_m_s": 0.002,
+    "max_accel_m_s2": 0.08,
+    "max_command_lead_m": 0.006,
+    "workspace_half_m": [0.10, 0.12, 0.06],
+    "servo_mode": "pbvs",
+    "stop_at": "preapproach"
+  }
+}

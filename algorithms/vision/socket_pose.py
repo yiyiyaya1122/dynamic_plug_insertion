@@ -8,6 +8,8 @@ from scipy.spatial.transform import Rotation
 from interfaces.frames import normalize
 
 
+SOCKET_FRAME_CONVENTION = "x_in_y_left_z_up"
+
 # Coordinates on the front plate, ordered as viewed by the camera.
 COMBINATION_FIVE = np.array([
     [0.425, 0.25], [0.575, 0.25], [0.50, 0.58], [0.42, 0.74], [0.58, 0.74],
@@ -28,6 +30,8 @@ class Panel:
 
 @dataclass
 class Observation:
+    """Socket pose in the RGB optical frame, with +X inward, +Y left and +Z up."""
+
     pose: np.ndarray
     plane_rms_m: float
     depth_points: int
@@ -267,7 +271,9 @@ class RegisteredDepth:
         rms = np.sqrt(np.mean((projected[keep] - offset) ** 2))
         on_plane = rays[4:] * (offset / alignment)[:, None]
         pose = np.eye(4)
-        pose[:3, :3] = np.column_stack((normal, right, np.cross(normal, right)))
+        # Keep the insertion normal and reverse both in-plane axes.
+        left = -right
+        pose[:3, :3] = np.column_stack((normal, left, np.cross(normal, left)))
         pose[:3, 3] = on_plane.mean(axis=0)
         return Observation(pose, float(rms), len(points), int(keep.sum()))
 

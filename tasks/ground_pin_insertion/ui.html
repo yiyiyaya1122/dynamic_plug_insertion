@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>地线针动态插入</title>
+<style>
+*{box-sizing:border-box}body{font-family:system-ui,sans-serif;background:#f5f7fa;color:#172d42;margin:0;padding:24px;max-width:1300px}
+h1{font-size:23px;margin-top:0}main{display:grid;grid-template-columns:minmax(0,2fr) minmax(280px,1fr);gap:24px}
+section{margin-bottom:20px}button,input,select{font:inherit;padding:9px;border:1px solid #acbac8;border-radius:4px}button{background:#fff;margin:3px}button:disabled{opacity:.5}
+label{display:block;margin:10px 0}input[type=text]{width:100%}input[type=number]{width:96px}select{min-width:180px}canvas{width:100%;background:#ddd;cursor:crosshair}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;background:#fff;padding:12px}
+#message{white-space:pre-wrap;min-height:44px;color:#a33121}p{line-height:1.55}.active{background:#d9eceb}small{display:block;color:#52687d}
+@media(max-width:850px){main{grid-template-columns:1fr}body{padding:12px}}
+</style>
+<h1>地线针动态跟随与插入</h1>
+<p>固定夹持、固定插座姿态、Base Y 平移。地线孔每帧直接检测，并用面板深度和手眼计算位姿；针尖由 TCP 与当前法兰位姿更新。默认 PBVS，并停在约 15 mm 预接近位。</p>
+<main><div>
+<canvas id="view" width="640" height="480" aria-label="相机图像与参考点"></canvas>
+<button id="freeze">冻结参考图</button><button id="live">恢复实时图</button><button id="clear">清除所选点</button>
+<p id="selection">冻结图像后，依次选择面板左上、右上、右下、左下、地线孔入口、地线针尖。</p>
+<div id="message" role="status"></div><pre id="state">等待状态</pre>
+</div><div>
+<section><strong>1. 加载当前相机手眼结果</strong>
+<label>handeye_result.json 的本机绝对路径<input id="handeye" type="text"></label><button id="loadCalibration">加载标定</button>
+<small id="calibHint">须为当前相机、PULSA 7 User 0 / Tool 0 的眼在手上结果。</small></section>
+<section><strong>2. 实时地线孔观测</strong>
+<p>加载手眼和 TCP 后，每帧检测上排插孔与地线孔。孔的三维位置由孔口像素与插座面板深度平面求交得到。下面的旧参考入口不再用于针尖或孔位。</p>
+<label>所选面板实际宽度 mm <input id="width" type="number" value="86" min="20" max="300" step=".1"></label>
+<label>所选面板实际高度 mm <input id="height" type="number" value="86" min="20" max="300" step=".1"></label>
+<label><input id="confirmed" type="checkbox"> 已实测面板尺寸</label>
+<button id="teach">保存参考</button>
+<label>已有 reference.json 的绝对路径<input id="reference" type="text"></label><button id="loadReference">加载参考</button></section>
+<section><strong>3. 运行流程</strong>
+<p>跟随 → 粗定位接近 → 可选 IBVS 或 PBVS 对孔。可停在跟随、约 15 mm 预接近、近孔位，或继续受限入孔。达到几何深度后持续同步跟随。</p>
+<label>对孔模式
+<select id="servoMode"><option value="pbvs" selected>PBVS 米制针孔偏差</option><option value="ibvs">IBVS 图像偏差</option></select></label>
+<label>停止阶段
+<select id="stopAt">
+<option value="follow">仅跟随</option>
+<option value="preapproach" selected>到约 15 mm 预接近位</option>
+<option value="near_hole">到近孔位后暂停</option>
+<option value="pin_align" disabled>Step 2 · 仅 Y/Z 对孔（锁住 X）</option>
+<option value="pin_entry" disabled>Step 2 · 对准并浅入约 1.5 mm，随动保持</option>
+<option value="insert">完整入孔</option>
+</select></label>
+<button id="dry">启动只计算</button><button id="execute" disabled>启动真机流程</button><button id="stop">停止任务</button>
+<small>真机按钮须使用 --execute 启动程序后才可用。几何深度到达与实物插入成功分别记录。PBVS 显示 lateral_error_m，IBVS 显示 pixel_error。socket_base_m 来自当前孔口测量，tip_base_m 来自刚性针尖与当前法兰位姿。</small></section>
+</div></main>
+<script>
+const $=id=>document.getElementById(id);
+const canvas=$('view'),ctx=canvas.getContext('2d');
+let frozen=false,stamp=null,points=[],imageBusy=false,lastState=null,modesReady=false;
+const names=['面板左上','面板右上','面板右下','面板左下','地线孔入口','地线针尖'];
+async function api(op,payload={}){
+ const response=await fetch('/api/'+op,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+ const data=await response.json();if(!response.ok)throw Error(data.error||'请求失败');return data.result;
+}
+function message(s){$('message').textContent=s;}
+async function act(fn){try{await fn();}catch(e){message(e.message);}}
+function runPayload(execute){return {execute,servo_mode:$('servoMode').value,stop_at:$('stopAt').value};}
+function draw(){
+ if(imageBusy)return;imageBusy=true;
+ const image=new Image();
+ image.onload=()=>{canvas.width=image.width;canvas.height=image.height;ctx.drawImage(image,0,0);
+  points.forEach((p,i)=>{ctx.beginPath();ctx.arc(p[0],p[1],4,0,Math.PI*2);ctx.strokeStyle='#e44732';ctx.lineWidth=2;ctx.stroke();
+   ctx.fillStyle='#ff4026';ctx.font='14px sans-serif';ctx.fillText(String(i+1),p[0]+7,p[1]-7);});
+  imageBusy=false;};
+ image.onerror=()=>{imageBusy=false;};
+ image.src='/frame.jpg?'+(frozen?'frozen':'live')+'&t='+Date.now();
+}
+canvas.addEventListener('click',event=>{
+ if(!frozen||points.length>=6)return;
+ const r=canvas.getBoundingClientRect();
+ points.push([(event.clientX-r.left)*canvas.width/r.width,(event.clientY-r.top)*canvas.height/r.height]);
+ $('selection').textContent=points.length<6?'下一点请选择 '+names[points.length]:'六点已选，请核对面板尺寸后保存参考。';
+ draw();
+});
+$('freeze').onclick=()=>act(async()=>{const r=await api('freeze');stamp=r.image_stamp;frozen=true;points=[];draw();message('已冻结。依次选择六个参考点，保持机械臂静止。');});
+$('live').onclick=()=>{frozen=false;points=[];stamp=null;draw();};
+$('clear').onclick=()=>{points=[];$('selection').textContent='下一点请选择 '+names[0];draw();};
+$('loadCalibration').onclick=()=>act(async()=>{message('已加载 '+await api('calibration',{path:$('handeye').value}));});
+$('loadReference').onclick=()=>act(async()=>{message('已加载 '+await api('reference',{path:$('reference').value}));});
+$('teach').onclick=()=>act(async()=>{
+ if(!frozen||points.length!==6)throw Error('请先冻结并选择六个点');
+ const path=await api('teach',{image_stamp:stamp,points,width_mm:Number($('width').value),
+  height_mm:Number($('height').value),measured_geometry_confirmed:$('confirmed').checked});
+ $('reference').value=path;frozen=false;points=[];message('参考已保存 '+path);
+});
+$('dry').onclick=()=>act(async()=>message('只计算日志 '+await api('start',runPayload(false))));
+$('execute').onclick=()=>act(async()=>message('真机流程日志 '+await api('start',runPayload(true))));
+$('stop').onclick=()=>act(async()=>message(await api('stop')));
+async function poll(){try{const r=await fetch('/api/state');lastState=await r.json();$('state').textContent=JSON.stringify(lastState,null,2);
+ $('execute').disabled=!lastState.execute_allowed;$('handeye').placeholder=lastState.calibration||'/absolute/path/handeye_result.json';
+ if(lastState.camera_namespace){$('calibHint').textContent='须为当前 '+lastState.camera_namespace+'、PULSA 7 User 0 / Tool 0 的眼在手上结果。';}
+ if(lastState.step2){
+   $('stopAt').querySelector('[value=pin_entry]').disabled=false;
+   $('stopAt').querySelector('[value=pin_align]').disabled=false;
+   $('stopAt').disabled=$('servoMode').disabled=true;
+   if(lastState.axial_locked){
+     $('execute').textContent='真机仅对孔 · X 锁定';
+     $('dry').textContent='预览 3 秒 · 机械臂静止';
+   }
+   $('selection').textContent='Step 2 · 绿色为目标孔，红色为针尖。双孔辅助定位。'+(lastState.axial_locked?'当前仅允许 Y/Z 对准，X 锁定，使用录像估计针尖。':(lastState.execute_allowed?'使用刚性工具偏移。':'使用录像估计针尖，仅观测和计算。'));
+   for(const id of ['freeze','clear','teach','loadReference','loadCalibration'])$(id).disabled=true;
+   document.querySelectorAll('main>div:nth-child(2)>section:nth-child(-n+2)').forEach(e=>e.hidden=true);
+   $('view').style.cursor='default';
+ }
+ if(!modesReady&&lastState.servo_mode){$('servoMode').value=lastState.servo_mode;$('stopAt').value=lastState.stop_at;modesReady=true;}
+ }catch(e){$('state').textContent='连接中断，请检查任务终端';}draw();}
+setInterval(poll,500);poll();
+</script></html>

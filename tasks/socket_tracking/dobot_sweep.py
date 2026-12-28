@@ -55,7 +55,7 @@ class DobotSweep:
         self.events = []
         self.destinations = []
         if execute:
-            from dobot_msgs_v4.srv import MovL, Stop
+            from anyplug_interfaces.srv import MovL, Stop
             self.move_type = MovL
             self.stop_type = Stop
             self.move = node.create_client(MovL, MOVE_SERVICE)

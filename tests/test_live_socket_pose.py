@@ -4,6 +4,7 @@ from scipy.spatial.transform import Rotation
 
 from algorithms.vision.socket_pose import (
     COMBINATION_FIVE,
+    SOCKET_FRAME_CONVENTION,
     Panel,
     PanelLock,
     PoseHistory,
@@ -56,21 +57,25 @@ def test_metric_pose_uses_rgb_axes_and_native_depth_extrinsic():
     estimator = RegisteredDepth(depth_K, np.zeros(5), depth.shape, K, D, T_color_depth)
     result = estimator.estimate(panel, depth)
     np.testing.assert_allclose(result.pose[:3, 3], color_points[-3:].mean(axis=0), atol=0.0002)
-    np.testing.assert_allclose(result.pose[:3, :3], C[:, [2, 0, 1]], atol=2e-5)
+    np.testing.assert_allclose(result.pose[:3, :3], C[:, [2, 0, 1]] * [1, -1, -1], atol=2e-5)
     assert result.inliers < result.depth_points
     assert estimator.estimate(panel, np.zeros_like(depth)) is None
 
 
 def test_velocity_uses_capture_time_and_signed_angular_rate():
     history = PoseHistory()
+    reoriented = PoseHistory()
+    angular_rate = np.array([0.25, -0.13, 0.08])
     for t in (0.00, 0.03, 0.09, 0.14, 0.20, 0.26):
         pose = np.eye(4)
         pose[:3, 3] = [0.1, 0.12 * t, 0.3 - 0.02 * t]
-        pose[:3, :3] = Rotation.from_rotvec([0.25 * t, 0, 0]).as_matrix()
+        pose[:3, :3] = Rotation.from_rotvec(angular_rate * t).as_matrix()
         history.add(1797323763 + t, pose)
+        reoriented.add(1797323763 + t, pose @ np.diag([1, -1, -1, 1]))
     linear, angular = history.velocity()
     np.testing.assert_allclose(linear, [0, 0.12, -0.02], atol=1e-6)
-    np.testing.assert_allclose(angular, [0.25, 0, 0], atol=1e-6)
+    np.testing.assert_allclose(angular, angular_rate, atol=1e-6)
+    np.testing.assert_allclose(reoriented.velocity(), (linear, angular), atol=1e-12)
     history.reset()
     assert history.velocity() is None
 
@@ -462,6 +467,16 @@ def test_dashboard_server_serves_ui_state_and_run_replay(tmp_path):
         replay = json.loads(urlopen(url + "/api/run/y_servo/20261215-demo-right").read().decode("utf-8"))
         assert replay["summary"]["outcome"] == "completed_y_servo"
         assert len(replay["servo_history"]) == 1
+        legacy_slots = replay["scene_frames"][0]["socket_slots_xyz"]
+        row = replay["servo_history"][0]
+        assert row["socket_pitch_deg"] == 0.5
+        summary = replay["summary"]
+        summary["metadata"] = {"socket_frame_convention": SOCKET_FRAME_CONVENTION}
+        (run_dir / "summary.json").write_text(json.dumps(summary))
+        row.update(socket_pitch_deg=-0.5, socket_yaw_deg=0.3)
+        (run_dir / "servo_log.jsonl").write_text(json.dumps(row) + "\n")
+        current_replay = hub.load_run("y_servo/20261215-demo-right")
+        np.testing.assert_allclose(current_replay["scene_frames"][0]["socket_slots_xyz"], legacy_slots)
         urlopen(Request(url + "/api/clear", method="POST"))
         cleared = json.loads(urlopen(url + "/api/state").read().decode("utf-8"))
         assert len(cleared["obs_history"]) == 0

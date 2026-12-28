@@ -11,7 +11,7 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 from algorithms.control.y_follow import SingleAxisYFollower, YFollowerConfig
-from algorithms.vision.socket_pose import COMBINATION_FIVE, PoseHistory
+from algorithms.vision.socket_pose import COMBINATION_FIVE, SOCKET_FRAME_CONVENTION, PoseHistory
 from robot_models.station_kinematics import StationArm
 
 
@@ -177,23 +177,21 @@ def build_scene_snapshot(
 
     # Socket panel 4 corners in world coordinates (upright facing -X, tilted by pitch/yaw).
     sock_center = np.array([socket_x_m, socket_y_m, socket_z_m], dtype=float)
-    # Panel frame: +X into panel (+world X), +Y panel right (-world Y), +Z panel down (-world Z)
-    R_panel0 = np.array([[1.0, 0.0, 0.0], [0.0, -1.0, 0.0], [0.0, 0.0, -1.0]], dtype=float)
-    R_tilt = Rotation.from_euler("xyz", [0.0, pitch_deg, yaw_deg], degrees=True).as_matrix()
-    R_panel = R_panel0 @ R_tilt
+    # Nominal socket axes coincide with world axes. Image coordinates still increase right and down.
+    R_panel = Rotation.from_euler("xyz", [0.0, pitch_deg, yaw_deg], degrees=True).as_matrix()
     hw, hh = _PANEL_W_M * 0.5, _PANEL_H_M * 0.5
     local_corners = np.array([
-        [0.0, -hw, -hh],
-        [0.0, +hw, -hh],
         [0.0, +hw, +hh],
         [0.0, -hw, +hh],
+        [0.0, -hw, -hh],
+        [0.0, +hw, -hh],
     ], dtype=float)
     socket_corners = (local_corners @ R_panel.T + sock_center).round(4).tolist()
 
     local_slots = np.column_stack([
         np.zeros(len(COMBINATION_FIVE)),
-        (COMBINATION_FIVE[:, 0] - 0.5) * _PANEL_W_M,
-        (COMBINATION_FIVE[:, 1] - 0.5) * _PANEL_H_M,
+        (0.5 - COMBINATION_FIVE[:, 0]) * _PANEL_W_M,
+        (0.5 - COMBINATION_FIVE[:, 1]) * _PANEL_H_M,
     ])
     socket_slots = (local_slots @ R_panel.T + sock_center).round(4).tolist()
 
@@ -490,8 +488,9 @@ class TrackingSimulator:
 
             t_sim += dt
             sock_y, sock_vy_true = self._socket_profile(t_sim, p, sock_y, dt)
-            pitch_deg = float(1.4 * np.sin(0.8 * t_sim))
-            yaw_deg = float(1.8 * np.cos(0.55 * t_sim))
+            # Keep the physical test motion while expressing angles about left/up axes.
+            pitch_deg = float(-1.4 * np.sin(0.8 * t_sim))
+            yaw_deg = float(-1.8 * np.cos(0.55 * t_sim))
 
             # Check camera FOV visibility from current wrist camera pose
             cam_pos = np.array([tcp_x - 0.030, tcp_y, tcp_z + 0.055])
@@ -548,6 +547,7 @@ class TrackingSimulator:
                 "elapsed_s": t_sim,
                 "state": obs_state,
                 "base": "sim_kinematics",
+                "socket_frame_convention": SOCKET_FRAME_CONVENTION,
                 "age_s": p.obs_age_s if visible else (out.obs_age_s or 0.5),
                 "position_base_m": [sock_x, sock_y, sock_z] if visible else None,
                 "velocity_base_m_s": [0.0, est_vy, 0.0] if est_vy is not None else None,
@@ -565,6 +565,7 @@ class TrackingSimulator:
                 "reason": out.reason,
                 "execute": True,
                 "sim": True,
+                "socket_frame_convention": SOCKET_FRAME_CONVENTION,
                 "tcp_y_mm": round(tcp_y * 1000.0, 3),
                 "y_target_mm": None if out.y_target_m is None else round(out.y_target_m * 1000.0, 3),
                 "y_cmd_mm": round(out.y_cmd_m * 1000.0, 3),

@@ -13,6 +13,7 @@ from scipy.spatial.transform import Rotation
 
 from algorithms.control.y_follow import SingleAxisYFollower, YFollowerConfig
 from algorithms.vision.socket_identity import BaseSocketIdentity
+from algorithms.vision.socket_pose import SOCKET_FRAME_CONVENTION
 from algorithms.vision.socket_rgb_flow import ANCHOR_MAX_AGE_S, RGB_MAX_AGE_S
 from .dobot_feedback import pose_difference
 from .dobot_sweep import MAX_ARM_AGE_S, STOP_SERVICE, TASK_TOPICS
@@ -154,7 +155,7 @@ class DobotYServo:
         self.ever_commanded = False
 
         if self.execute:
-            from dobot_msgs_v4.srv import ServoP, Stop
+            from anyplug_interfaces.srv import ServoP, Stop
 
             self.servo_type = ServoP
             self.stop_type = Stop
@@ -457,6 +458,7 @@ class DobotYServo:
         roll, pitch, yaw = self.latest_rpy_deg
         tick_row = {
             "elapsed_s": wall - self.started,
+            "socket_frame_convention": SOCKET_FRAME_CONVENTION,
             "ros_time_s": now_ros,
             "phase": self.state,
             "mode": out.mode,

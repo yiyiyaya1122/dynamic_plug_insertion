@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cam1 眼在手上标定</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:24px;font-family:system-ui,sans-serif;background:#f5f7fa;color:#172d42;max-width:1450px}h1{font-size:24px}main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(320px,1fr);gap:24px}section{background:white;border:1px solid #d5dfe6;padding:18px;border-radius:8px;margin-bottom:16px}img{width:100%;min-height:180px;background:#e6edf2}button{font:inherit;padding:10px 14px;margin:4px;border:1px solid #aebfca;border-radius:5px;background:white;cursor:pointer}button:disabled{opacity:.45;cursor:default}#capture,#solve{background:#e4f2ef}p{line-height:1.6}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}#message{white-space:pre-wrap;overflow-wrap:anywhere;min-height:44px;color:#a13721}dl{display:grid;grid-template-columns:75px 1fr;gap:12px}dt{font-weight:bold}dd{margin:0;overflow-wrap:anywhere}.sample{border-top:1px solid #dae2e8;padding:8px 0;font-size:13px}@media(max-width:850px){main{grid-template-columns:1fr}body{padding:12px}}
+</style></head><body>
+<h1>Cam1 · PULSA 7 眼在手上标定</h1>
+<p>标定板固定，相机随机械臂运动。手动改变位置与姿态，静止后采集；启动后不会运动；半自动流程须先生成预览，再勾选确认并启动。</p>
+<main><div><section><img id="video" src="/video.mjpg" alt="等待 cam1 视频流"><p id="connection">连接标定服务中…</p><button id="reconnect">重连图像</button></section>
+<section><button id="detect">检测标定板</button><button id="capture" disabled>采集样本</button><button id="delete_last" disabled>删除最后样本</button><button id="save">保存样本</button><button id="solve" disabled>计算并保存标定</button><p id="message" role="status" aria-live="polite"></p>
+<p>每次采集后移动到不同位置和角度，保持标定板完整可见。默认非对称 4×5 圆点板，间距 20 mm；必须与实际板一致。完成求解后将 handeye_result.json 路径加载到地线针任务界面。</p></section>
+<section><h2 style="font-size:19px">半自动标定</h2>
+<p>先手动摆好初始观察位，标定板固定、圆点完整可见。生成预览仅调用控制器运动学，不移动机械臂。每个采样位之间都返回初始位。</p>
+<div style="display:flex;flex-wrap:wrap;gap:12px">
+<label>姿态幅度 ° <input id="autoRotation" type="number" value="4" min="1" max="6" step=".5" style="width:65px"></label>
+<label>平移幅度 mm <input id="autoTranslation" type="number" value="8" min="1" max="15" step="1" style="width:65px"></label>
+<label>关节偏移上限 ° <input id="autoJoint" type="number" value="8" min="1" max="12" step="1" style="width:65px"></label>
+<label>相机到 Tool 0 距离上限 mm <input id="autoLever" type="number" value="250" min="10" max="1000" step="10" style="width:75px"></label></div>
+<p>默认速度/加速度 2%，每段关节变化最多 1°，TCP 局部半径 25 mm；实测超过 8°/s 或 25 mm/s 时停止。训练 18 位、独立验证 4 位。</p>
+<label style="display:block"><input id="mountConfirmed" type="checkbox"> 已确认相机光心到 Tool 0 的距离小于所填上限，标定板固定</label>
+<button id="autoPlan">生成并预览</button>
+<p id="autoStatus">等待生成预览</p>
+<canvas id="pathPreview" width="800" height="320" style="width:100%;background:#f4f8fa" aria-label="末端路径与所选观测位姿"></canvas>
+<label style="display:block">查看采样位 <input id="previewPose" type="range" min="0" max="0" value="0" style="width:65%"></label>
+<pre id="poseDetails">尚无标定计划</pre>
+<p>此处展示控制器 FK 校核后的末端路径与关节角。未建立现场全臂碰撞模型，不能代替对机械臂、相机支架、线缆和工装的净空检查。</p>
+<label style="display:block"><input id="pathReviewed" type="checkbox"> 已逐点核对当前计划的路径、角度和速度</label>
+<label style="display:block"><input id="workcellClear" type="checkbox"> 已确认整个机械臂运动范围内无工装/线缆干涉，标定板保持固定</label>
+<button id="autoExecute" disabled>确认并自动采样、求解、验证</button><button id="autoStop">停止自动流程</button>
+<pre id="autoResult"></pre>
+</section></div>
+<div><section><dl><dt>相机</dt><dd id="camera">等待输入</dd><dt>机械臂</dt><dd id="robot">等待输入</dd><dt>标定板</dt><dd id="pattern">未检测</dd><dt>样本</dt><dd id="count">0</dd></dl><p id="readiness"></p><strong>保存目录</strong><pre id="path"></pre></section>
+<section><strong>计算结果</strong><p id="result">尚未计算</p><pre id="matrix"></pre></section><section><strong>已采集样本</strong><div id="samples"></div></section></div></main>
+<script>
+const $=id=>document.getElementById(id);
+let state=null,busy=false,polling=false,planId=null,configDirty=false;
+const controls=['detect','capture','delete_last','save','solve'];
+function buttons(){
+ for(const id of controls) $(id).disabled=busy||!state||Boolean(state?.auto?.busy);
+ if(!state)return;
+ $('capture').disabled=busy||Boolean(state.auto?.busy)||!state.capture_ready;
+ $('delete_last').disabled=busy||Boolean(state.auto?.busy)||state.sample_count===0;
+ $('solve').disabled=busy||Boolean(state.auto?.busy)||state.sample_count<state.min_samples;
+}
+function show(s){
+ state=s;$('connection').textContent=s.camera_ok?'已连接 cam1，图像来自当前标定后端':'相机未就绪，请检查驱动和话题';
+ for(const id of ['camera','robot','pattern','result'])$(id).textContent=s[id]||'';
+ $('count').textContent=s.sample_count+' / 至少 '+s.min_samples;
+ $('readiness').textContent=s.capture_status||'';$('path').textContent=s.save_path||'';
+ $('matrix').textContent=s.result_matrix||'';
+ $('samples').replaceChildren();
+ for(const sample of s.samples||[]){const row=document.createElement('div');row.className='sample';row.textContent='#'+sample.id+' · '+sample.pattern+' · 距离 '+sample.z+' · TCP '+sample.robot_position;$('samples').append(row);}
+ showAuto();buttons();
+}
+async function poll(){
+ if(polling)return;polling=true;
+ try{const response=await fetch('/api/status',{cache:'no-store'});if(!response.ok)throw Error('HTTP '+response.status);show(await response.json());}
+ catch(error){state=null;buttons();$('connection').textContent='标定服务连接失败，请检查终端。'+error.message;}
+ finally{polling=false;}
+}
+async function action(name){
+ if(busy)return;busy=true;buttons();$('message').textContent='正在执行，请稍候…';
+ try{const response=await fetch('/api/'+name,{method:'POST'});if(!response.ok)throw Error('HTTP '+response.status);const result=await response.json();$('message').textContent=result.message||'操作完成';}
+ catch(error){$('message').textContent='操作失败：'+error.message;}
+ finally{busy=false;await poll();buttons();}
+}
+for(const id of controls)$(id).onclick=()=>action(id==='solve'?'calibrate':id);
+$('reconnect').onclick=()=>{$('video').src='/video.mjpg';poll();};
+$('video').onerror=()=>{$('connection').textContent='图像连接断开，可点击“重连图像”。';};
+
+function autoButtons(){
+ const a=state?.auto;
+ $('autoPlan').disabled=busy||!a||a.busy||!$('mountConfirmed').checked;
+ $('autoExecute').disabled=busy||!a||a.busy||a.state!=='ready'||!a.motion_allowed||!$('pathReviewed').checked||!$('workcellClear').checked||configDirty;
+}
+function showAuto(){
+ const a=state?.auto;if(!a)return;
+ $('autoStatus').textContent=a.state+' · '+a.message+' · 已完成 '+a.progress+' 位'+(a.motion_allowed?'':' · 运行需用 --auto-motion 重启');
+ const newId=a.plan?.plan_id||null;
+ if(newId!==planId){planId=newId;configDirty=false;$('pathReviewed').checked=false;$('workcellClear').checked=false;$('previewPose').value=0;}
+ $('previewPose').max=Math.max(0,(a.plan?.visits.length||1)-1);
+ $('autoResult').textContent=a.validation?JSON.stringify(a.validation,null,2):(a.directory||'');
+ drawPlan();autoButtons();
+}
+function drawPlan(){
+ const canvas=$('pathPreview'),c=canvas.getContext('2d');c.clearRect(0,0,800,320);
+ const plan=state?.auto?.plan;if(!plan){c.fillStyle='#567';c.fillText('生成计划后显示 Base XY / XZ 路径',20,30);return;}
+ const index=Number($('previewPose').value),visit=plan.visits[index],origin=plan.T_base_tool.map(row=>row[3]).slice(0,3);
+ const points=plan.visits.flatMap(v=>v.outbound);
+ const radius=plan.config.workspace_radius_mm;
+ for(const [panel,axes] of [[0,[0,1]],[1,[0,2]]]){
+  const cx=200+panel*400,cy=165,scale=110/radius;
+  const xy=p=>[cx+(p[axes[0]]-origin[axes[0]])*1000*scale,cy-(p[axes[1]]-origin[axes[1]])*1000*scale];
+  c.strokeStyle='#c2d0d9';c.beginPath();c.moveTo(cx-140,cy);c.lineTo(cx+140,cy);c.moveTo(cx,cy-130);c.lineTo(cx,cy+130);c.stroke();
+  c.fillStyle='#345';c.font='14px sans-serif';c.fillText(panel?'Base XZ':'Base XY',cx-150,25);
+  c.fillText('X →',cx+115,cy+18);c.fillText(panel?'Z ↑':'Y ↑',cx+10,cy-115);
+  for(const p of points){const [x,y]=xy(p.tcp_m);c.fillStyle='#c0d0da';c.fillRect(x-1,y-1,2,2);}
+  for(const v of plan.visits){const p=v.T_base_tool.map(row=>row[3]).slice(0,3),[x,y]=xy(p);c.fillStyle=v.role==='validation'?'#d27a25':'#197bab';c.beginPath();c.arc(x,y,3,0,Math.PI*2);c.fill();}
+  const path=[{tcp_m:origin},...visit.outbound,...visit.inbound];c.strokeStyle='#d23743';c.lineWidth=2;c.beginPath();path.forEach((p,i)=>{const [x,y]=xy(p.tcp_m);if(i)c.lineTo(x,y);else c.moveTo(x,y);});c.stroke();
+  const pose=visit.T_base_tool,p=pose.slice(0,3).map(row=>row[3]),[px,py]=xy(p);
+  for(let axis=0;axis<3;axis++){const end=p.map((v,i)=>v+.008*pose[i][axis]),[ex,ey]=xy(end);c.strokeStyle=['#d53e4f','#22915a','#376ad3'][axis];c.beginPath();c.moveTo(px,py);c.lineTo(ex,ey);c.stroke();}
+ }
+ const delta=visit.q_deg.map((x,i)=>(x-plan.initial_q_deg[i]).toFixed(3));
+ $('poseDetails').textContent='位 '+(index+1)+' / '+plan.visits.length+' · '+visit.role+'（蓝=训练，橙=验证）\n关节角 ° '+visit.q_deg.map(x=>x.toFixed(3)).join(', ')+'\n相对初始位 ° '+delta.join(', ')+'\nTCP XYZ mm '+visit.T_base_tool.slice(0,3).map(row=>(row[3]*1000).toFixed(2)).join(', ')+'\n每位完成后返回初始位。通过候选 '+(plan.visits.length)+'，拒绝候选 '+plan.rejected.length;
+}
+async function autoAction(name,payload={}){
+ if(busy&&name!=='stop')return;busy=true;buttons();autoButtons();
+ try{const response=await fetch('/api/auto/'+name,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const result=await response.json();$('message').textContent=result.message||'';}
+ catch(error){$('message').textContent=error.message;}
+ finally{busy=false;await poll();buttons();autoButtons();}
+}
+$('autoPlan').onclick=()=>autoAction('plan',{mount_bound_confirmed:$('mountConfirmed').checked,config:{rotation_deg:Number($('autoRotation').value),translation_mm:Number($('autoTranslation').value),joint_excursion_deg:Number($('autoJoint').value),camera_lever_bound_mm:Number($('autoLever').value)}});
+$('autoExecute').onclick=()=>autoAction('execute',{plan_id:planId,reviewed_path:$('pathReviewed').checked,workcell_clear:$('workcellClear').checked});
+$('autoStop').onclick=()=>autoAction('stop');
+$('previewPose').oninput=drawPlan;
+for(const id of ['autoRotation','autoTranslation','autoJoint','autoLever'])$(id).oninput=()=>{configDirty=true;$('pathReviewed').checked=false;autoButtons();};
+for(const id of ['mountConfirmed','pathReviewed','workcellClear'])$(id).onchange=autoButtons;
+setInterval(poll,1000);poll();
+</script></body></html>

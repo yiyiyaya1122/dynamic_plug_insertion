@@ -39,7 +39,7 @@ def _signed_summary(values):
 
 
 def relative_rpy_deg(reference_rot: Rotation, current_rot: Rotation) -> tuple[float, float, float]:
-    """Return relative (roll, pitch, yaw) in degrees in the socket frame (+X in, +Y right, +Z down)."""
+    """Return relative (roll, pitch, yaw) in degrees along the reference pose's local axes."""
     rpy = (reference_rot.inv() * current_rot).as_euler("xyz", degrees=True)
     return float(rpy[0]), float(rpy[1]), float(rpy[2])
 

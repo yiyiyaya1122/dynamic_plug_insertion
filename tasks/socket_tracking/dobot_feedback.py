@@ -58,7 +58,7 @@ class ControllerClock:
 
 class DobotFeedback:
     def __init__(self, node, buffer, topic, pose_service, feedback_delay_s):
-        from dobot_msgs_v4.srv import GetPose
+        from anyplug_interfaces.srv import GetPose
 
         self.node = node
         self.buffer = buffer

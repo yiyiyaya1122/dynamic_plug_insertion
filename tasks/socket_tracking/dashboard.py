@@ -236,6 +236,10 @@ class DashboardHub:
         """Compute exact 6-DOF URDF keyframes for smooth 3D replay scrubbing."""
         kin = Pulsa7Kinematics()
         scenes = []
+        # Existing logs without a frame label used +Y right and +Z down.
+        # Convert their local tilt for rendering and preserve the recorded values in the replay payload.
+        frame_convention = (summary.get("metadata") or {}).get("socket_frame_convention")
+        tilt_sign = -1.0 if frame_convention is None else 1.0
         if servo_rows:
             bounds_mm = summary.get("baseline", {}).get("y_bounds_mm", [-40.0, 40.0])
             y_mid = 0.5 * (float(bounds_mm[0]) + float(bounds_mm[1])) / 1000.0
@@ -253,8 +257,8 @@ class DashboardHub:
                     y_bounds_m=y_bounds_m,
                     y_cmd_m=float(r["y_cmd_mm"]) / 1000.0 - y_mid,
                     socket_vy_m_s=float(r.get("v_ff_mm_s") or 0.0) / 1000.0,
-                    pitch_deg=float(r.get("socket_pitch_deg") or 0.0),
-                    yaw_deg=float(r.get("socket_yaw_deg") or 0.0),
+                    pitch_deg=tilt_sign * float(r.get("socket_pitch_deg") or 0.0),
+                    yaw_deg=tilt_sign * float(r.get("socket_yaw_deg") or 0.0),
                     mode=str(r.get("mode") or "tracking"),
                     occluded=r.get("reason") in ("target_lost", "observation_stale"),
                 )
@@ -273,8 +277,8 @@ class DashboardHub:
                     float(np.clip(sock_y, -0.14, 0.14)),
                     y_bounds_m=(-0.09, 0.09),
                     socket_vy_m_s=float(r.get("sock_vy_mm_s") or 0.0) / 1000.0,
-                    pitch_deg=float(r.get("pitch_deg") or 0.0),
-                    yaw_deg=float(r.get("yaw_deg") or 0.0),
+                    pitch_deg=tilt_sign * float(r.get("pitch_deg") or 0.0),
+                    yaw_deg=tilt_sign * float(r.get("yaw_deg") or 0.0),
                     mode="tracking" if r.get("state") == "observed" else "holding",
                     occluded=r.get("state") != "observed",
                 )

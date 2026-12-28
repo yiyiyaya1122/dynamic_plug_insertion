@@ -40,7 +40,7 @@ if [[ "$check" == yes ]]; then
     /usr/bin/python3 - "$handeye" <<'PY'
 from pathlib import Path
 import sys
-from dobot_msgs_v4.srv import GetPose, ServoP, Stop
+from anyplug_interfaces.srv import GetPose, ServoP, Stop
 from tasks.socket_tracking.__main__ import read_handeye
 _, frame, method = read_handeye(Path(sys.argv[1]), None, None, dobot=True)
 print(f"ROS 依赖和手眼标定检查通过  {method}  {frame}（未连接硬件）")

@@ -27,7 +27,7 @@ from std_msgs.msg import String
 from std_srvs.srv import Trigger
 from tf2_ros import Buffer, TransformException, TransformListener
 
-from algorithms.vision.socket_pose import PanelLock, PoseHistory, RegisteredDepth, detect_panels
+from algorithms.vision.socket_pose import SOCKET_FRAME_CONVENTION, PanelLock, PoseHistory, RegisteredDepth, detect_panels
 from algorithms.vision.socket_rgb_flow import RGB_MAX_AGE_S, SocketRGBFlow
 from interfaces.frames import quaternion_xyzw_of, transform
 
@@ -199,6 +199,7 @@ class SocketTracker(Node):
         self.last_pair = None
         if args.validate_static_socket:
             metadata = {
+                "socket_frame_convention": SOCKET_FRAME_CONVENTION,
                 "handeye": str(args.handeye.resolve()), "method": self.handeye[2],
                 "handeye_transform": self.handeye[0].tolist(), "camera_optical_frame": self.handeye[1],
                 "base_frame": args.base_frame, "feedback_type": args.tcp_type, "feedback_topic": args.tcp_topic,
@@ -218,6 +219,7 @@ class SocketTracker(Node):
                 )
         elif args.validate_moving_socket:
             metadata = {
+                "socket_frame_convention": SOCKET_FRAME_CONVENTION,
                 "handeye": str(args.handeye.resolve()) if args.handeye else None,
                 "method": self.handeye[2] if self.handeye else None,
                 "handeye_transform": self.handeye[0].tolist() if self.handeye else None,
@@ -241,6 +243,7 @@ class SocketTracker(Node):
             )
         elif args.follow_y_seconds:
             metadata = {
+                "socket_frame_convention": SOCKET_FRAME_CONVENTION,
                 "handeye": str(args.handeye.resolve()), "method": self.handeye[2],
                 "handeye_transform": self.handeye[0].tolist(), "camera_optical_frame": self.handeye[1],
                 "base_frame": args.base_frame, "feedback_type": args.tcp_type, "feedback_topic": args.tcp_topic,
@@ -390,6 +393,7 @@ class SocketTracker(Node):
         color = self.args.color_topic or self.args.camera_namespace + "/color/image_rect_raw"
         depth = self.args.depth_topic or self.args.camera_namespace + "/depth/image_rect_raw"
         metadata = {
+            "socket_frame_convention": SOCKET_FRAME_CONVENTION,
             "handeye": str(self.args.handeye.resolve()),
             "method": self.handeye[2],
             "handeye_transform": self.handeye[0].tolist(),
@@ -715,6 +719,7 @@ class SocketTracker(Node):
                 and ("identity" not in details or state == "processing_exceeded_age_limit")):
             identity.miss()
         record = dict(state=state, side=self.args.side, rgbd_pairs=self.pair_count,
+                      socket_frame_convention=SOCKET_FRAME_CONVENTION,
                       replaced_pairs=self.replaced_pairs, **details)
         if self.validation is not None:
             self.validation.observe(record)

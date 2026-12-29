@@ -3,11 +3,25 @@ set -eo pipefail
 cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
 control="${ANYPLUG_CONTROL_CENTER:-$PWD/../AnyPlug-Control-Center}"
 unset PYTHONHOME PYTHONPATH LD_LIBRARY_PATH
+dpi_static=false
+if [[ "${1:-}" == "--static" ]]; then
+    shift
+    dpi_static=true
+    for option in "$@"; do
+        case "$option" in
+            --replay|--replay=*|--help|-h)
+                exec /usr/bin/python3 -B -m tasks.ground_pin_insertion.static_pose "$@" ;;
+        esac
+    done
+fi
 for setup in /opt/ros/humble/setup.bash "$control/install/local_setup.bash" "$control/install/dobot/local_setup.bash"; do
     [[ -r "$setup" ]] || { echo "缺少 ROS 工作区 $setup" >&2; exit 1; }
     source "$setup"
 done
 export ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-0}" ROS_LOCALHOST_ONLY="${ROS_LOCALHOST_ONLY:-0}"
+if [[ "$dpi_static" == true ]]; then
+    exec /usr/bin/python3 -B -m tasks.ground_pin_insertion.static_pose "$@"
+fi
 if [[ "${1:-}" == "--calibrate" ]]; then
     shift
     exec /usr/bin/python3 -m tasks.ground_pin_insertion.calibration \

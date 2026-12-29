@@ -143,7 +143,7 @@ class DobotFeedback:
                 return False
         return True
 
-    def check_tool_reference(self):
+    def check_tool_reference(self, *, refresh=False):
         now = self.now()
         if self.last_received is not None and now - self.last_received > 0.5:
             self.invalidate("dobot_feedback_stale")
@@ -158,7 +158,7 @@ class DobotFeedback:
             return
         if self.frame_source != "get_pose_verified":
             return
-        check_interval = 4.0 if self.verified_at is not None else 0.5
+        check_interval = 4.0 if self.verified_at is not None and not refresh else 0.5
         if now - self.last_check < check_interval or not self.stationary(now):
             return
         if not self.client.service_is_ready():

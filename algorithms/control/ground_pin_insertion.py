@@ -218,7 +218,7 @@ class GroundPinInsertion:
             return self.cfg.entry_gap_m
         return None
 
-    def step(self, now, dt, tool):
+    def step(self, now, dt, tool, *, entry_permitted=True):
         if self.stage in ("idle", "aborted", "stopped"):
             return {"stage": self.stage, "reason": self.reason, "command": None}
         try:
@@ -284,6 +284,8 @@ class GroundPinInsertion:
             lateral_error = target[[1, 2]]-tip_base[[1, 2]]
             aligned = settled = False
 
+            if shallow and self.stage in ("inserting", "inserted_following") and not entry_permitted:
+                raise ValueError("S2 station moved or stop could not be verified")
             if shallow and self.stage == "following" and gap < self.cfg.entry_gap_m:
                 raise ValueError("Step 2 started too close to the face")
             if lateral_only:
@@ -375,8 +377,12 @@ class GroundPinInsertion:
                             self.transition("preapproach_hold", now)
                         elif self.cfg.stop_at == "near_hole":
                             self.transition("aligned_hold", now)
-                        else:
+                        elif entry_permitted:
                             self.transition("inserting", now)
+                        else:
+                            rates[0] = 0.
+                            self.velocity[0] = 0.
+                            self.command[0,3] = tool[0,3]
                 elif self.stage == "inserting":
                     if settled:
                         rates[0] = min(self.cfg.insertion_speed_m_s,

@@ -9,8 +9,10 @@ from dataclasses import dataclass
 import cv2
 import numpy as np
 
+from algorithms.vision.face_plane import robust_plane
+from algorithms.vision.tool_projection import project_tool_point
 from algorithms.vision.ground_pin import (
-    GroundObservation, depth_to_meters, normalized, project, rigid, tip_in_tool)
+    GroundObservation, depth_to_meters, normalized, rigid, tip_in_tool)
 
 
 # Pixel gates are for the current cam0 view of this five-slot socket.
@@ -64,10 +66,10 @@ def panel_mask(bgr):
     return face, corners, contour
 
 
-def dark_apertures(bgr, face):
+def dark_apertures(bgr, face, *, threshold=85):
     gray = _gray(bgr)
     inner = cv2.erode(face, np.ones((7, 7), np.uint8))
-    dark = ((gray < 85) & (inner > 0)).astype(np.uint8)
+    dark = ((gray < threshold) & (inner > 0)).astype(np.uint8)
     dark = cv2.morphologyEx(dark, cv2.MORPH_OPEN, np.ones((2, 2), np.uint8))
     count, labels, stats, centroids = cv2.connectedComponentsWithStats(dark, 8)
     holes = []
@@ -92,13 +94,12 @@ def _upper_pair(holes):
             a, b = left["pixel"], right["pixel"]
             if a[0] > b[0]:
                 a, b = b, a
-                left, right = right, left
             spacing = float(b[0] - a[0])
             if not (_PAIR_SPACING_PX[0] <= spacing <= _PAIR_SPACING_PX[1]):
                 continue
             if abs(a[1] - b[1]) > 0.18 * spacing:
                 continue
-            if not (0.7 < left["size"][1] / max(right["size"][1], 1) < 1.4):
+            if not (min(left["size"][1], right["size"][1]) >= .72*max(left["size"][1], right["size"][1])):
                 continue
             pairs.append((spacing, np.vstack([a, b])))
     if not pairs:
@@ -110,7 +111,7 @@ def _upper_pair(holes):
         mid = pair.mean(0)
         below = sum(hole["pixel"][1] > mid[1] + 0.6 * spacing for hole in holes)
         scored.append((-below, abs(spacing - 38.), pair))
-    scored.sort()
+    scored.sort(key=lambda item: item[:2])
     return scored[0][2]
 
 
@@ -151,46 +152,31 @@ def _refine_center(bgr, hole):
                      y0 + moments["m01"] / moments["m00"]], float)
 
 
-def fit_face_plane(bgr, depth, detection, K, D):
+def fit_face_plane(bgr, depth, detection, K, D, face=None, *, trace=None):
     depth_m = depth_to_meters(depth)
     if depth_m.shape != bgr.shape[:2]:
         raise ValueError("Aligned depth size mismatch")
-    face, _, _ = panel_mask(bgr)
+    if face is None:
+        face, _, _ = panel_mask(bgr)
     mask = cv2.erode(face, np.ones((9, 9), np.uint8))
     for pixel, radius in ((detection.hole_px, 12), *((p, 10) for p in detection.pair_px)):
         cv2.circle(mask, tuple(np.rint(pixel).astype(int)), radius, 0, -1)
+    if trace is not None:
+        trace["sample_mask"] = mask
     ys, xs = np.where(mask > 0)
     if len(xs) < 80:
         raise ValueError("Socket face has too few depth samples")
     step = max(1, len(xs) // 1400)
-    points = []
-    pixels = []
-    for x, y in zip(xs[::step], ys[::step]):
-        z = depth_m[y, x]
-        if np.isfinite(z) and .08 <= z <= .45:
-            ray = np.r_[normalized([(x, y)], K, D)[0], 1.]
-            points.append(ray * (z / ray[2]))
-            pixels.append((x, y))
-    if len(points) < 60:
+    pixels = np.column_stack([xs[::step], ys[::step]])
+    values = depth_m[pixels[:, 1], pixels[:, 0]]
+    valid = np.isfinite(values) & (values >= .08) & (values <= .45)
+    pixels, values = pixels[valid], values[valid]
+    if trace is not None:
+        trace.update(pixels=pixels, depth_m=values, stats=dict(valid=len(values), sampled=len(valid)))
+    if len(values) < 60:
         raise ValueError("Socket face depth is too sparse")
-    points = np.asarray(points, float)
-    center = points.mean(0)
-    normal = np.linalg.svd(points - center, full_matrices=False)[2][-1]
-    if normal[2] < 0:
-        normal = -normal
-    offset = float(np.median(points @ normal))
-    residual = np.abs(points @ normal - offset)
-    keep = residual <= .006
-    if keep.sum() < max(40, .45 * len(points)):
-        raise ValueError("Socket face depth is inconsistent")
-    normal = np.linalg.svd(points[keep] - points[keep].mean(0), full_matrices=False)[2][-1]
-    if normal[2] < 0:
-        normal = -normal
-    offset = float(np.median(points[keep] @ normal))
-    rms = float(np.sqrt(np.mean((points[keep] @ normal - offset) ** 2)))
-    if rms > .004:
-        raise ValueError(f"Socket face depth residual {rms * 1000:.1f} mm exceeds 4 mm")
-    return normal, offset, rms, int(keep.sum())
+    points = np.column_stack([normalized(pixels, K, D), np.ones(len(values))]) * values[:, None]
+    return robust_plane(points, trace)
 
 
 def ray_plane_point(pixel, normal, offset, K, D):
@@ -225,9 +211,13 @@ def socket_transform(hole_base, normal_base, pair_base):
     return rigid(transform)
 
 
-def measure_hole_pose(bgr, depth, K, D, base_camera):
-    detection = detect_ground_hole(bgr)
-    normal, offset, rms, samples = fit_face_plane(bgr, depth, detection, K, D)
+def measure_hole_pose(bgr, depth, K, D, base_camera, *, selected_face=None, trace=None):
+    if selected_face is None:
+        detection = detect_ground_hole(bgr)
+        face = None
+    else:
+        detection, face = selected_face
+    normal, offset, rms, samples = fit_face_plane(bgr, depth, detection, K, D, face, trace=trace)
     hole_camera = ray_plane_point(detection.hole_px, normal, offset, K, D)
     pair_camera = np.vstack([ray_plane_point(pixel, normal, offset, K, D)
                              for pixel in detection.pair_px])
@@ -263,10 +253,9 @@ class GroundHoleObserver:
         else:
             base_tool = rigid(base_tool)
         tip_base = (base_tool @ np.r_[self.tip_tool, 1])[:3]
-        tip_camera = (np.linalg.inv(rigid(base_camera)) @ np.r_[tip_base, 1])[:3]
+        tip_camera, tip_px = project_tool_point(self.tip_tool, self.tool_camera, K, D)
         if tip_camera[2] <= .04:
             raise ValueError("Ground-pin tip is behind or too close to the camera")
-        tip_px = project([tip_camera], K, D)[0]
         tip_front = float(measured.plane_offset_m - measured.normal_camera @ tip_camera)
         self.last_pose = measured
         return GroundObservation(

@@ -71,11 +71,12 @@ class GroundPinNode(Node):
         self.servo = self.create_client(ServoP, SERVO_P_SERVICE)
         self.stop_client = self.create_client(Stop, STOP_SERVICE)
         self.actions = {}
+        self.task_owner = None
+        self.active_tasks = {}
+        self.stop_future = None
         for topic in TASK_TOPICS:
             self.create_subscription(GoalStatusArray, topic,
-                lambda msg, name=topic: self.actions.update({name: any(
-                    s.status in (GoalStatus.STATUS_ACCEPTED, GoalStatus.STATUS_EXECUTING, GoalStatus.STATUS_CANCELING)
-                    for s in msg.status_list)}), QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL))
+                lambda msg, name=topic: self.update_tasks(name, msg), QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL))
         self.info = None
         self.image = None
         self.images = deque(maxlen=16)
@@ -121,10 +122,25 @@ class GroundPinNode(Node):
             self.load_calibration(args.handeye)
         if args.reference:
             self.load_reference(args.reference)
+        self.server = None
+        if getattr(args, "headless", False):
+            return
         self.server = ThreadingHTTPServer(("127.0.0.1", args.port), self.handler())
         self.server_thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.server_thread.start()
         self.get_logger().info(f"Ground-pin UI http://127.0.0.1:{args.port} — observation mode")
+
+    def update_tasks(self, topic, msg):
+        ids = {bytes(s.goal_info.goal_id.uuid).hex() for s in msg.status_list
+               if s.status in (GoalStatus.STATUS_ACCEPTED, GoalStatus.STATUS_EXECUTING, GoalStatus.STATUS_CANCELING)}
+        self.active_tasks[topic] = ids
+        self.actions[topic] = bool(ids)
+
+    def conflicting_task(self):
+        if self.task_owner is None:
+            return any(self.actions.values())
+        return (self.active_tasks.get("/task_action_server/_action/status") != {self.task_owner}
+                or any(self.actions.get(t, False) for t in TASK_TOPICS if t != "/task_action_server/_action/status"))
 
     def on_info(self, msg):
         self.info = msg
@@ -348,7 +364,7 @@ class GroundPinNode(Node):
                 raise ValueError("Waiting for a recent User 0 / Tool 0 check")
             if not self.feedback.stationary(self.feedback.now()):
                 raise ValueError("Wait for stationary robot feedback")
-            if mode != 5 or any(self.actions.values()):
+            if mode != 5 or self.conflicting_task():
                 raise ValueError("Arm must be enabled/idle, with no active waypoint or task")
             if not self.servo.service_is_ready() or not self.stop_client.service_is_ready():
                 raise ValueError("ServoP and Stop services are required")
@@ -396,7 +412,7 @@ class GroundPinNode(Node):
         if self.ever_commanded:
             if self.stop_client.service_is_ready():
                 from anyplug_interfaces.srv import Stop
-                self.stop_client.call_async(Stop.Request())
+                self.stop_future = self.stop_client.call_async(Stop.Request())
             else:
                 self.get_logger().error("Stop service unavailable; use controller stop")
             self.ever_commanded = False
@@ -544,7 +560,7 @@ class GroundPinNode(Node):
             if tool is None:
                 self.observation_status = "waiting_for_exposure_time_feedback"
                 return
-            depth = self.aligned_depth(stamp, max_skew_s=.005 if self.args.step2_profile else .04)
+            depth = self.aligned_depth(stamp, max_skew_s=.005 if self.args.step2_profile or getattr(self,"near",None) else .04)
             self.pending_bgr = bgr.copy()
             self.pending = self.worker.submit(self.tracker.observe, bgr, depth, stamp, K.copy(), D.copy(),
                                               tool @ self.calibration[0], tool.copy())
@@ -564,6 +580,9 @@ class GroundPinNode(Node):
                 reference=str(self.reference_path), pipeline=self.pipeline_status)
             (self.run_dir/"summary.json").write_text(json.dumps(summary, default=json_safe, indent=2)+"\n")
 
+    def next_command(self, now, dt, tool):
+        return self.controller.step(now, dt, tool)
+
     def control_tick(self):
         wall = time.monotonic()
         dt = wall-self.last_tick
@@ -580,7 +599,7 @@ class GroundPinNode(Node):
                     if self.config.stop_at == "pin_entry" and (self.latest_observation is None or
                             self.feedback.now()-self.latest_observation.stamp > self.config.max_prediction_s):
                         raise ValueError("Step 2 feedback stale while waiting for ServoP")
-                    if wall-self.command_sent_wall > (.12 if self.args.step2_profile else .5):
+                    if wall-self.command_sent_wall > (.12 if self.args.step2_profile or getattr(self,"near",None) else .5):
                         raise ValueError("ServoP acknowledgement timed out")
                     return
                 result = self.command_future.result()
@@ -588,13 +607,13 @@ class GroundPinNode(Node):
                 if result.res != 0:
                     raise ValueError(f"ServoP returned {result.res}; User/Tool verified by feedback; params t=0.040,aheadtime=25,gain=300")
             tool, mode = self.latest_arm()
-            if self.run_execute and (mode not in (5, 7) or any(self.actions.values())):
+            if self.run_execute and (mode not in (5, 7) or self.conflicting_task()):
                 raise ValueError("Robot mode changed or another task became active")
             if self.config.stop_at == "pin_align" and not self.run_execute:
                 # A stationary dry-run wrist cannot follow the previous setpoint.
                 # Preview one bounded increment from the measured pose each tick.
                 self.controller.command[:3,3] = tool[:3,3]
-            status = self.controller.step(self.feedback.now(), dt, tool)
+            status = self.next_command(self.feedback.now(), dt, tool)
             self.pipeline_status = {k: v for k, v in status.items() if k != "command"}
             command = status.get("command")
             if command is not None:
@@ -717,8 +736,9 @@ class GroundPinNode(Node):
 
     def close(self):
         self.stop("process_exit")
-        self.server.shutdown()
-        self.server.server_close()
+        if self.server is not None:
+            self.server.shutdown()
+            self.server.server_close()
         self.worker.shutdown(wait=True, cancel_futures=True)
         if self.log:
             self.log.close()

@@ -1,4 +1,18 @@
-# 插座跟踪
+# Dynamic Plug Insertion
+
+本仓库提供插座感知、数据回放和算法仿真。生产任务的行为树、运动控制、TCP 和手眼标定管理由 AnyPlug-Control-Center 负责。历史实验工具仍含真机运动选项，不能与现场控制器同时运行。
+
+## 独立感知节点
+
+在 ROS 2 Humble 中加载包含 `anyplug_interfaces` 的环境，或设置 `ANYPLUG_INTERFACES_SETUP` 指向接口包的 `local_setup.bash`。开发机也支持从相邻控制工程的默认安装位置加载接口包。无需启动 Task Server 或加载控制节点。
+
+```bash
+./start_dpi_perception.sh --camera-namespace /cam_0
+```
+
+节点接收 RGB、对齐深度、相机内参和可选的 `/anyplug/perception/mode`，向 `/anyplug/perception/socket_target` 发布带曝光时间戳的 `SocketTargetObservation`。每个目标话题只使用一个有效的感知来源。
+
+## 插座跟踪
 
 默认订阅 /cam_0/color/image_rect_raw/compressed，向 /socket_tracking/observation 发布 JSON 字符串。请使用相机所在的 ROS 域。
 

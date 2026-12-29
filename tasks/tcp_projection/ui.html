@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DPI · TCP 投影核对</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f9;color:#162d43;font:15px/1.6 system-ui,"Noto Sans CJK SC",sans-serif}
+main{width:min(1210px,96%);margin:26px auto}header,.bar,.legend{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:27px;margin:0}p,h2{margin:0}h2{font-size:16px}header{margin-bottom:20px}
+small,.hint{color:#536b80;font-size:14px}.grid{display:grid;grid-template-columns:minmax(0,1fr) 337px;gap:18px;align-items:start}
+section,aside{border:1px solid #d6e0e8;background:#fff;border-radius:12px;padding:17px}
+canvas{display:block;width:100%;height:auto;background:#182839;border-radius:6px;cursor:crosshair;touch-action:manipulation}
+button{border:1px solid #b9c9d8;background:white;color:#1b3d58;border-radius:7px;cursor:pointer;font:inherit;padding:7px 13px}
+button:hover{background:#edf6fb}button.primary{color:white;background:#056c6a;border-color:#056c6a}button:disabled{opacity:.42;cursor:default}
+.bar{justify-content:flex-start;gap:8px;margin-top:14px}.legend{justify-content:flex-start;margin-bottom:12px;font-weight:500;gap:20px}
+#status{background:#e5f3f1;color:#04615a;border-radius:7px;padding:4px 11px}#status.bad{background:#fff1e0;color:#913e12}
+#hint{margin-top:12px}#zoom{margin:9px 0 12px;image-rendering:pixelated}
+#err{font:600 30px/1.5 system-ui;color:#162f48;font-variant-numeric:tabular-nums}
+dl{margin:10px 0 14px}dt{font-size:13px;color:#526b80}dd{font:15px/1.45 monospace;margin:1px 0 8px;overflow-wrap:anywhere}
+hr{border:0;border-top:1px solid #dce5eb;margin:16px 0}.note{font-size:14px;margin-top:16px;color:#52667a}
+#source{overflow-wrap:anywhere;max-width:100%;margin-top:5px}
+@media(max-width:850px){.grid{grid-template-columns:1fr}#zoom{max-width:410px}}
+</style>
+<main>
+<header><div><h1>TCP 投影核对</h1><p id="source" class="hint">读取标定与图像…</p></div><span id="status">只读观测</span></header>
+<div class="grid">
+<section>
+<div class="legend"><span>🟠 TCP 预测位置</span><span>🔵 可见针尖标注</span><small>原图像素坐标</small></div>
+<canvas id="view" aria-label="原图和工具点投影"></canvas>
+<div class="bar"><button id="freeze" class="primary" disabled>冻结画面</button><button id="undo" disabled>撤销点选</button><button id="clear" disabled>清除标注</button><button id="save" disabled>下载标注图</button><button id="report" disabled>导出 JSON</button></div>
+<p id="hint" class="hint">点击针尖标注位置，右侧放大图可精细调整。</p>
+</section>
+<aside>
+<h2>局部放大 · 点击微调</h2>
+<canvas id="zoom" width="360" height="168" aria-label="针尖局部放大"></canvas>
+<div class="hint" id="markSource">等待图像</div>
+<div id="err">—</div>
+<p class="hint" id="delta">预测 − 标注，向右、向下为正</p>
+<dl><dt>预测坐标 (u, v) · px</dt><dd id="pred">—</dd><dt>标注坐标 (u, v) · px</dt><dd id="obs">—</dd></dl>
+<hr><h2>坐标变换</h2>
+<dl><dt id="toolLabel">工具系 XYZ · mm</dt><dd id="tool">—</dd><dt>相机光学系 XYZ · mm</dt><dd id="camera">—</dd><dt>相机内参</dt><dd id="model">—</dd></dl>
+</aside>
+</div>
+<p id="warning" style="color:#994810;margin-top:12px"></p>
+<p class="note">仅用于投影核对。像素偏差受夹持、手眼、相机内参与点选影响。单视图无法独立核验针尖深度。本页面只读取图像，不发送运动指令，也不写回标定。</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const view=$('view'),zoom=$('zoom');
+const embedded=null;
+let shot=null,photo=null,locked=false,mark=null,source='',changes=[],crop=null;
+const fmt=v=>v.map(n=>n.toFixed(2)).join('，');
+function metrics(){
+ const {png,...info}=shot, p=shot.predicted_px;
+ const delta=mark?p.map((v,i)=>v-mark[i]):null;
+ return {...info, observed_px:mark,annotation:source,delta_px:delta,error_px:delta?Math.hypot(...delta):null};
+}
+function paint(ctx,point,color,radius){
+ const [x,y]=point;
+ ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);
+ ctx.strokeStyle='#132232';ctx.lineWidth=3.7;ctx.stroke();ctx.strokeStyle=color;ctx.lineWidth=2;ctx.stroke();
+ ctx.fillStyle=color;ctx.fillRect(x-1,y-1,2,2);
+}
+function redraw(){
+ const ctx=view.getContext('2d'),[w,h]=shot.image_size,p=shot.predicted_px;
+ view.width=w;view.height=h;ctx.drawImage(photo,0,0);
+ const m=metrics();
+ $('warning').textContent=shot.warning||'';
+ const center=mark||(shot.in_frame?p:[w/2,h/2]);
+ const scale=Math.max(6,zoom.width/w,zoom.height/h);
+ const ox=Math.min(w-zoom.width/scale,Math.max(0,Math.round(center[0]-zoom.width/scale/2)));
+ const oy=Math.min(h-zoom.height/scale,Math.max(0,Math.round(center[1]-zoom.height/scale/2)));
+ crop={ox,oy,scale};
+ const z=zoom.getContext('2d');z.imageSmoothingEnabled=false;
+ z.drawImage(photo,ox,oy,zoom.width/scale,zoom.height/scale,0,0,zoom.width,zoom.height);
+ const local=v=>[(v[0]+.5-ox)*scale,(v[1]+.5-oy)*scale];
+ if(shot.in_frame){paint(ctx,p.map(v=>v+.5),'#ff912a',6);paint(z,local(p),'#ff912a',11)}
+ if(mark){paint(ctx,mark.map(v=>v+.5),'#27cdff',4);paint(z,local(mark),'#27cdff',8)}
+ $('source').textContent=shot.frame+'   /   '+shot.image+'   /   '+w+' × '+h+(shot.stamp?'   /   '+shot.stamp:'');
+ $('pred').textContent=fmt(p)+(shot.in_frame?'':' · 视野外');
+ $('obs').textContent=mark?fmt(mark):'待点选';
+ $('tool').textContent=fmt(shot.tool_mm);$('camera').textContent=fmt(shot.camera_mm);
+ $('toolLabel').textContent=shot.tool_frame+'  ·  XYZ (mm)  ·  '+shot.source;
+ $('model').textContent=shot.intrinsics;
+ $('markSource').textContent=source==='reference'?'与存档点选比较':source==='manual'?'与本次手动点选比较':'尚无可见针尖标注';
+ $('err').textContent=mark?m.error_px.toFixed(2)+' px':'—';
+ $('delta').textContent=mark?'预测 − 标注    Δu '+m.delta_px[0].toFixed(2)+'，Δv '+m.delta_px[1].toFixed(2)+' px':'横向向右为正，纵向向下为正';
+ $('status').textContent=shot.stamp?(locked?'实时画面已冻结':'实时观测'):'存档图像';
+ $('status').className=shot.in_frame?'':'bad';
+ if(!shot.in_frame)$('status').textContent='预测超出视野';
+ $('freeze').disabled=!shot.stamp;$('freeze').textContent=locked?'恢复实时':'冻结画面';
+ $('undo').disabled=!changes.length;$('clear').disabled=!mark;
+ $('save').disabled=$('report').disabled=false;
+ $('hint').textContent=shot.stamp&&!locked?'点选任一图像即可冻结当前帧并标注。':'点击原图或放大图标注可见针尖。方向键微调 0.1 px，Shift + 方向键移动 1 px。';
+}
+function select(e){
+ if(!shot)return;
+ const box=e.currentTarget.getBoundingClientRect(),width=e.currentTarget.width,height=e.currentTarget.height;
+ let x=(e.clientX-box.left)*width/box.width, y=(e.clientY-box.top)*height/box.height;
+ if(e.currentTarget===zoom){x=x/crop.scale+crop.ox;y=y/crop.scale+crop.oy}
+ if(x<0||y<0||x>=view.width||y>=view.height)return;
+ locked=true;changes.push([mark,source]);mark=[Math.floor(x),Math.floor(y)];source='manual';redraw();
+}
+view.onclick=zoom.onclick=select;
+document.onkeydown=e=>{
+ if(!mark||!locked||!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))return;
+ e.preventDefault();
+ const dir={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
+ const next=mark.map((v,i)=>v+dir[i]*(e.shiftKey?1:.1));
+ if(next.some((v,i)=>v<0||v>=shot.image_size[i]))return;
+ changes.push([mark,source]);mark=next;source='manual';redraw();
+};
+$('freeze').onclick=()=>{locked=!locked;mark=null;source='';changes=[];redraw();if(!locked)poll()};
+$('undo').onclick=()=>{[mark,source]=changes.pop();redraw()};
+$('clear').onclick=()=>{changes.push([mark,source]);mark=null;source='';redraw()};
+function download(url,ext){
+ const a=document.createElement('a');a.href=url;a.download='tcp-check-'+(shot.stamp||shot.image)+'.'+ext;a.click();
+}
+$('report').onclick=()=>download('data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(metrics(),null,2)),'json');
+$('save').onclick=()=>{const out=document.createElement('canvas');out.width=view.width;out.height=view.height+38;
+ const c=out.getContext('2d');c.drawImage(view,0,0);c.fillStyle='#102236';c.fillRect(0,view.height,out.width,38);
+ c.font='15px sans-serif';c.fillStyle='#ffae52';c.fillText('TCP  '+fmt(shot.predicted_px),12,view.height+25);
+ if(mark){c.fillStyle='#6bdeff';c.fillText('可见针尖  '+fmt(mark),226,view.height+25);c.fillStyle='#fff';c.fillText('偏差  '+$('err').textContent,473,view.height+25)}
+ download(out.toDataURL('image/png'),'png')};
+let reading=false;
+async function poll(){
+ if(locked||reading)return;
+ reading=true;
+ try{
+  const data=embedded||await (await fetch('/frame',{cache:'no-store'})).json();
+  if(data.error)throw Error(data.error);
+  const img=new Image();img.src='data:image/png;base64,'+data.png;await img.decode();
+  if(locked)return;
+  photo=img;shot=data;mark=data.observed_px;source=mark?'reference':'';locked=!data.stamp;changes=[];redraw();
+ }catch(e){if(!locked){$('status').className='bad';$('status').textContent='等待图像';$('hint').textContent=e.message;
+   shot=null;view.getContext('2d').clearRect(0,0,view.width,view.height);zoom.getContext('2d').clearRect(0,0,zoom.width,zoom.height);
+   for(const id of ['freeze','save','report'])$(id).disabled=true;
+   for(const id of ['err','delta','obs','pred','markSource','model','tool','camera','source'])$(id).textContent='—'}}
+ finally{reading=false}
+}
+poll();if(!embedded)setInterval(poll,160);
+</script></html>

@@ -21,5 +21,9 @@ if ! has_socket_msg; then
     echo "Missing SocketTargetObservation. Set ANYPLUG_INTERFACES_SETUP to the ROS interface setup.bash." >&2
     exit 1
 fi
+# Site-local ROS settings are shared with the independent perception launcher.
+if [[ -r "$HOME/.ros/plugconfig/anyplug.ros.env" ]]; then
+    source "$HOME/.ros/plugconfig/anyplug.ros.env"
+fi
 export ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-0}"
 exec /usr/bin/python3 -u -m dpi_perception "$@"

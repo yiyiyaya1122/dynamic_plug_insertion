@@ -187,7 +187,7 @@ class DpiPerceptionNode(Node):
                 hp = measure_hole_pose(bgr, depth, self.K, self.D, np.eye(4))
                 hole_cam = hp.hole_camera
                 out.source = "direct_hole"
-                out.plane_rms_m = float(hp.rms_m)
+                out.plane_rms_m = float(hp.plane_rms_m)
                 out.consistency_error_m = float("nan")
                 quat = Rotation.from_matrix(hp.T_base_socket[:3, :3]).as_quat().tolist()
 
